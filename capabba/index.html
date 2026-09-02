@@ -583,7 +583,7 @@
         const SPREADSHEET_ID = '1JNwm0Tl2HpaDW6MJdrF_0bcTL7imtwvYldt1UDx1r3Q'; // Replace if needed
         const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzS42fKFx8_A2XL1Aa1nOAOpeelyz1w02T_nl1zF-cGXR1CwOvJSYaCiy06IKWTzBDPWA/exec'; // Replace if needed
         const PASSWORD_SHEET_NAME = 'Sheet2';
-        const PASSWORD_CELL = 'A1';
+        const PASSWORD_RANGE = 'A:A'; // Changed from A1 to capture all passwords in Column A
 
         // --- STATE ---
         let allSheetData = null;
@@ -690,16 +690,17 @@
             err.style.display = 'none';
 
             try {
-                // Fetch password from sheet
-                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${PASSWORD_SHEET_NAME}!${PASSWORD_CELL}?key=${API_KEY}`;
+                // Fetch password column from sheet
+                const url = `https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${PASSWORD_SHEET_NAME}!${PASSWORD_RANGE}?key=${API_KEY}`;
                 const res = await fetch(url);
                 const data = await res.json();
                 
                 if(!res.ok) throw new Error("API Error");
                 
-                const correctPass = data.values?.[0]?.[0];
+                // Map the returned 2D array into a simple 1D array of strings and trim whitespace
+                const validPasswords = data.values ? data.values.map(row => row[0] ? String(row[0]).trim() : "") : [];
                 
-                if(String(input) === String(correctPass)) {
+                if(validPasswords.includes(String(input).trim())) {
                     isAuthenticated = true;
                     document.getElementById('password-view').style.display = 'none';
                     document.getElementById('main-container').style.display = 'block';
