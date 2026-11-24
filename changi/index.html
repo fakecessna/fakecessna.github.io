@@ -1,0 +1,4520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Changi T3 03:00">
+<meta name="theme-color" content="#070a0f">
+<title>CHANGI TERMINAL 3 — 03:00 AM</title>
+<link id="pwa-manifest" rel="manifest" href="">
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --changi-yellow: #fccf00;
+    --changi-brown: #241e1a;
+    --hud-glass: rgba(14, 17, 23, 0.54);
+    --hud-border: rgba(255, 255, 255, 0.16);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #06090e;
+    color: #eef1f5;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    touch-action: none;
+    overscroll-behavior: none;
+    position: fixed;
+    inset: 0;
+  }
+  #game-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Camcorder VHS Overlay */
+  #vhs-hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 12;
+    font-family: "Courier New", Courier, monospace;
+    color: rgba(242, 246, 255, 0.84);
+    text-shadow: 0 0 6px rgba(180, 220, 255, 0.45), 1px 0 0 rgba(255, 40, 40, 0.45), -1px 0 0 rgba(40, 220, 255, 0.45);
+    padding: calc(18px + var(--safe-top)) calc(24px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(24px + var(--safe-left));
+    transition: opacity 0.25s ease;
+  }
+  #vhs-hud.hidden { opacity: 0; }
+  .vhs-corner {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-color: rgba(255,255,255,0.34);
+    border-style: solid;
+  }
+  .vhs-tl { top: calc(14px + var(--safe-top)); left: calc(16px + var(--safe-left)); border-width: 2px 0 0 2px; }
+  .vhs-tr { top: calc(14px + var(--safe-top)); right: calc(16px + var(--safe-right)); border-width: 2px 2px 0 0; }
+  .vhs-bl { bottom: calc(14px + var(--safe-bottom)); left: calc(16px + var(--safe-left)); border-width: 0 0 2px 2px; }
+  .vhs-br { bottom: calc(14px + var(--safe-bottom)); right: calc(16px + var(--safe-right)); border-width: 0 2px 2px 0; }
+  .vhs-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    font-size: 14px;
+    letter-spacing: 2px;
+  }
+  .vhs-rec {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+  }
+  .rec-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ff2b2b;
+    box-shadow: 0 0 8px #ff2b2b;
+    animation: blinkRec 1.1s steps(2, start) infinite;
+  }
+  @keyframes blinkRec { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.15; } }
+  .vhs-meta-right {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .vhs-zone {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: rgba(252, 207, 0, 0.85);
+    text-transform: uppercase;
+  }
+  .vhs-bottom-left {
+    position: absolute;
+    left: calc(28px + var(--safe-left));
+    bottom: calc(20px + var(--safe-bottom));
+    font-size: 13px;
+    letter-spacing: 1.8px;
+    line-height: 1.45;
+  }
+  .vhs-batt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+  }
+  .vhs-batt-icon {
+    width: 28px;
+    height: 12px;
+    border: 1.5px solid rgba(255,255,255,0.75);
+    padding: 1.5px;
+    position: relative;
+  }
+  .vhs-batt-icon::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    top: 2px;
+    width: 2.5px;
+    height: 6px;
+    background: rgba(255,255,255,0.75);
+  }
+  .vhs-batt-fill {
+    height: 100%;
+    width: 100%;
+    background: #8fffa8;
+    transition: width 0.25s linear, background-color 0.25s linear;
+  }
+
+  /* Subtle center reticle */
+  #reticle {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin: -3px 0 0 -3px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 6px rgba(0,0,0,0.6);
+    pointer-events: none;
+    z-index: 15;
+    transition: transform 0.16s ease, background-color 0.16s ease;
+  }
+  #reticle.active {
+    transform: scale(1.7);
+    background: rgba(252, 207, 0, 0.9);
+  }
+
+  /* Subtle diegetic world whisper / prompt */
+  #world-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(116px + var(--safe-bottom));
+    transform: translateX(-50%);
+    padding: 9px 18px;
+    border-radius: 8px;
+    background: rgba(16, 15, 14, 0.78);
+    border: 1px solid rgba(252, 207, 0, 0.35);
+    color: #f4efe6;
+    font-size: 13px;
+    letter-spacing: 0.8px;
+    pointer-events: none;
+    z-index: 25;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    text-align: center;
+    max-width: 72vw;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  #world-toast.show { opacity: 1; }
+
+  /* Dual-Zone Touch Layer */
+  #touch-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 18;
+    touch-action: none;
+  }
+  #stick-base {
+    position: fixed;
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.24);
+    background: radial-gradient(circle, rgba(255,255,255,0.06) 0%, rgba(12,16,24,0.34) 100%);
+    left: calc(44px + var(--safe-left));
+    bottom: calc(54px + var(--safe-bottom));
+    pointer-events: none;
+    z-index: 19;
+    transition: opacity 0.2s ease;
+  }
+  #stick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 52px;
+    height: 52px;
+    margin: -26px 0 0 -26px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.48), rgba(255,255,255,0.16));
+    border: 1.5px solid rgba(255,255,255,0.52);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+  }
+
+  /* Right-side & Top-right Thumb HUD Buttons */
+  #hud-controls {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 22;
+  }
+  .hud-btn {
+    pointer-events: auto;
+    border: 1px solid var(--hud-border);
+    background: var(--hud-glass);
+    color: #f3f5f8;
+    border-radius: 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.7px;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.38);
+    transition: transform 0.1s ease, background-color 0.18s ease, border-color 0.18s ease;
+  }
+  .hud-btn:active { transform: scale(0.93); }
+  .hud-btn.on {
+    border-color: rgba(252, 207, 0, 0.75);
+    background: rgba(58, 49, 18, 0.65);
+    color: var(--changi-yellow);
+  }
+  .hud-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+  #btn-settings {
+    position: fixed;
+    top: calc(54px + var(--safe-top));
+    right: calc(20px + var(--safe-right));
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+  }
+  #btn-vhs {
+    position: fixed;
+    top: calc(54px + var(--safe-top));
+    right: calc(76px + var(--safe-right));
+    width: 54px;
+    height: 46px;
+    border-radius: 12px;
+    font-size: 10px;
+  }
+  #btn-sprint {
+    position: fixed;
+    left: calc(184px + var(--safe-left));
+    bottom: calc(54px + var(--safe-bottom));
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+  }
+  #btn-flashlight {
+    position: fixed;
+    right: calc(26px + var(--safe-right));
+    bottom: calc(52px + var(--safe-bottom));
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+  }
+  .flash-mini-bar {
+    width: 34px;
+    height: 3.5px;
+    border-radius: 2px;
+    background: rgba(255,255,255,0.18);
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  #flash-mini-fill {
+    height: 100%;
+    width: 100%;
+    background: var(--changi-yellow);
+    transition: width 0.25s linear;
+  }
+  #btn-interact {
+    position: fixed;
+    right: calc(108px + var(--safe-right));
+    bottom: calc(58px + var(--safe-bottom));
+    min-width: 118px;
+    height: 56px;
+    padding: 0 16px;
+    border-radius: 28px;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 12px;
+    border-color: rgba(252, 207, 0, 0.72);
+    background: rgba(34, 28, 16, 0.78);
+    color: #fff3c0;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  #btn-interact.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  /* Settings Modal */
+  #settings-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 13, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    z-index: 40;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #settings-modal.open { display: flex; }
+  .modal-card {
+    width: min(460px, 92vw);
+    max-height: 86vh;
+    overflow-y: auto;
+    background: #12161f;
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 18px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+  }
+  .modal-card h2 {
+    margin: 0 0 14px;
+    font-size: 17px;
+    letter-spacing: 1.4px;
+    color: var(--changi-yellow);
+    text-transform: uppercase;
+  }
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    gap: 14px;
+    font-size: 13px;
+  }
+  .setting-row input[type="range"] { width: 155px; accent-color: var(--changi-yellow); }
+  .setting-row select {
+    background: #1b2230;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    flex: 1;
+    min-width: 110px;
+    padding: 11px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: #1d2432;
+    color: #fff;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .action-btn.primary {
+    background: var(--changi-yellow);
+    color: #16130f;
+    border-color: var(--changi-yellow);
+  }
+  .action-btn.danger {
+    background: rgba(155, 28, 28, 0.35);
+    border-color: rgba(255, 80, 80, 0.45);
+    color: #ffb8b8;
+  }
+  .pwa-note {
+    margin-top: 14px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: rgba(220, 228, 240, 0.72);
+    background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+
+  /* Splash & Ending Overlays */
+  #splash-screen, #ending-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px;
+    background: radial-gradient(circle at 50% 42%, #131b29 0%, #06090e 78%);
+  }
+  #ending-screen { display: none; z-index: 65; }
+  #ending-screen.open { display: flex; }
+  .changi-badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 4px;
+    background: var(--changi-brown);
+    border: 1px solid rgba(252, 207, 0, 0.55);
+    color: var(--changi-yellow);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2.5px;
+    margin-bottom: 14px;
+  }
+  #splash-screen h1, #ending-screen h1 {
+    margin: 0 0 8px;
+    font-size: clamp(26px, 4.5vw, 44px);
+    letter-spacing: 3px;
+    font-weight: 700;
+    color: #f4f6f9;
+  }
+  .subtitle {
+    margin: 0 0 24px;
+    color: rgba(210, 220, 236, 0.76);
+    max-width: 560px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  .enter-btn {
+    padding: 15px 34px;
+    border-radius: 12px;
+    border: 1px solid var(--changi-yellow);
+    background: linear-gradient(180deg, #ffd82b 0%, #e0b300 100%);
+    color: #16120c;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    cursor: pointer;
+    box-shadow: 0 10px 32px rgba(252, 207, 0, 0.28);
+  }
+  .enter-btn:active { transform: scale(0.96); }
+  .controls-hint {
+    margin-top: 22px;
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+    font-size: 12px;
+    color: rgba(195, 206, 224, 0.68);
+  }
+  .controls-hint span {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 8px;
+    padding: 6px 11px;
+  }
+  #load-status {
+    margin-top: 14px;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    color: rgba(252, 207, 0, 0.78);
+    min-height: 18px;
+  }
+
+  /* Jumpscare & VCR Rewind Transition Overlay */
+  #vcr-fx {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    opacity: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Courier New", monospace;
+    font-size: 28px;
+    letter-spacing: 5px;
+    color: #fff;
+    background: #0a1b8f;
+    transition: opacity 0.14s linear;
+  }
+  #vcr-fx.jumpscare {
+    background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(160,10,10,0.85) 35%, #000 72%);
+    opacity: 1;
+  }
+  #vcr-fx.vcr-blue {
+    background: #0b1fa8;
+    opacity: 0.96;
+  }
+  #portrait-warning {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(6, 9, 14, 0.94);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 32px;
+    flex-direction: column;
+    gap: 12px;
+  }
+  @media (orientation: portrait) and (max-width: 900px) and (pointer: coarse) {
+    #portrait-warning { display: flex; }
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://esm.sh/three@0.170.0",
+    "three/addons/": "https://esm.sh/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- Camcorder VHS HUD Overlay -->
+<div id="vhs-hud">
+  <div class="vhs-corner vhs-tl"></div>
+  <div class="vhs-corner vhs-tr"></div>
+  <div class="vhs-corner vhs-bl"></div>
+  <div class="vhs-corner vhs-br"></div>
+  <div class="vhs-top-row">
+    <div class="vhs-rec"><span class="rec-dot"></span><span>REC</span>&nbsp;&nbsp;<span id="vhs-play-state">PLAY &#9654;</span></div>
+    <div class="vhs-meta-right">
+      <div id="vhs-floor-readout">TERMINAL 3 // LEVEL 2</div>
+      <div class="vhs-zone" id="vhs-zone-readout">DEPARTURE CHECK-IN HALL</div>
+    </div>
+  </div>
+  <div class="vhs-bottom-left">
+    <div id="vhs-clock">03:00:00 AM</div>
+    <div>SIN // WSSS-T3</div>
+    <div class="vhs-batt">
+      <span>LAMP</span>
+      <div class="vhs-batt-icon"><div class="vhs-batt-fill" id="vhs-batt-fill"></div></div>
+      <span id="vhs-batt-pct">100%</span>
+    </div>
+  </div>
+</div>
+
+<div id="reticle"></div>
+<div id="world-toast"></div>
+
+<!-- Touch Interaction Layer -->
+<div id="touch-layer"></div>
+<div id="stick-base"><div id="stick-knob"></div></div>
+
+<!-- Minimal Ergonomic iPad HUD Buttons -->
+<div id="hud-controls">
+  <button id="btn-vhs" class="hud-btn on" aria-label="Toggle VHS HUD">VHS</button>
+  <button id="btn-settings" class="hud-btn" aria-label="Settings">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
+  <button id="btn-sprint" class="hud-btn" aria-label="Sprint">
+    <svg viewBox="0 0 24 24"><path d="M13 4a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" transform="translate(0 2)"/><path d="M7 21l3-6 2 2v5"/><path d="M15 21l-2-7-4-2 2-4 5 2 3-2"/></svg>
+    <span>RUN</span>
+  </button>
+  <button id="btn-interact" class="hud-btn" aria-label="Interact">
+    <svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0v4"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+    <span id="interact-label">INTERACT</span>
+  </button>
+  <button id="btn-flashlight" class="hud-btn" aria-label="Flashlight">
+    <svg viewBox="0 0 24 24"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12.01"/></svg>
+    <div class="flash-mini-bar"><div id="flash-mini-fill"></div></div>
+  </button>
+</div>
+
+<!-- Settings Modal -->
+<div id="settings-modal">
+  <div class="modal-card">
+    <h2>Terminal 3 — System Settings</h2>
+    <div class="setting-row">
+      <label for="set-sens">Look Sensitivity</label>
+      <input id="set-sens" type="range" min="0.4" max="2.5" step="0.1" value="1.1">
+    </div>
+    <div class="setting-row">
+      <label for="set-vol">Master Audio Volume</label>
+      <input id="set-vol" type="range" min="0" max="1" step="0.05" value="0.75">
+    </div>
+    <div class="setting-row">
+      <label for="set-gfx">iPad Graphics Quality</label>
+      <select id="set-gfx">
+        <option value="low">Performance (1.0x)</option>
+        <option value="med" selected>Balanced iPad (1.4x)</option>
+        <option value="high">High Retina (2.0x)</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label for="set-vhs-fx">VHS Post-Processing</label>
+      <select id="set-vhs-fx">
+        <option value="on" selected>Enabled</option>
+        <option value="subtle">Subtle</option>
+        <option value="off">Clean Feed</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <span>Saved State</span>
+      <span id="save-stats" style="font-size:12px;color:#fccf00;">Auto-saved locally</span>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-close-settings" class="action-btn primary">Resume</button>
+      <button id="btn-reset-pos" class="action-btn">Respawn Check-in</button>
+      <button id="btn-reset-save" class="action-btn danger">Wipe Save</button>
+    </div>
+    <div class="pwa-note">
+      <strong>iPad Offline Play:</strong> Host this single <code>index.html</code> once via HTTPS (e.g. GitHub Pages or local HTTPS server), open in iPad Safari, wait for <em>Offline Ready</em>, then tap <strong>Share &#8594; Add to Home Screen</strong>. Progress auto-saves in browser storage.
+    </div>
+  </div>
+</div>
+
+<!-- Splash Screen -->
+<div id="splash-screen">
+  <div class="changi-badge">SINGAPORE CHANGI AIRPORT // TERMINAL 3</div>
+  <h1>03:00 AM — TERMINAL 3</h1>
+  <p class="subtitle">
+    Five floors. Empty concourses. Every flight has departed—except one.<br>
+    Observe your surroundings closely. Do not overlook anomalies.
+  </p>
+  <button id="btn-enter" class="enter-btn">TAP TO ENTER TERMINAL 3</button>
+  <div id="load-status">Initializing procedural architecture...</div>
+  <div class="controls-hint">
+    <span>Left Half: Virtual Thumbstick</span>
+    <span>Right Half: Drag to Look</span>
+    <span>Stationary Landscape Stand Mode</span>
+    <span>Desktop: WASD + Click Look + F / E / Shift</span>
+  </div>
+</div>
+
+<!-- Ending Screen -->
+<div id="ending-screen">
+  <div class="changi-badge">FLIGHT SQ 000 // GATE A21 BOARDING COMPLETE</div>
+  <h1>DEPARTED TERMINAL 3</h1>
+  <p class="subtitle" id="ending-summary">
+    You stepped down the A380 aerobridge as the 03:00 AM terminal seals disengaged behind you.
+  </p>
+  <button id="btn-play-again" class="enter-btn">RETURN TO TERMINAL 3</button>
+</div>
+
+<div id="vcr-fx"><span id="vcr-fx-text">STOP // REW &lt;&lt;</span></div>
+
+<div id="portrait-warning">
+  <div class="changi-badge">LANDSCAPE RECOMMENDED</div>
+  <div style="font-size:18px;font-weight:700;">Rotate iPad to Landscape</div>
+  <div style="font-size:13px;color:#b4c0d4;max-width:300px;">Designed for stationary landscape stand play with dual-zone touch controls.</div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+/* ============================================================================
+   0. PWA MANIFEST & OFFLINE CACHE BOOTSTRAP
+   ============================================================================ */
+(function initOfflineSupport() {
+  try {
+    const manifestObj = {
+      name: 'Changi Terminal 3 — 03:00 AM',
+      short_name: 'Changi T3',
+      start_url: '.',
+      display: 'fullscreen',
+      orientation: 'landscape',
+      background_color: '#06090e',
+      theme_color: '#070a0f'
+    };
+    const mBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    const mLink = document.getElementById('pwa-manifest');
+    if (mLink) mLink.href = URL.createObjectURL(mBlob);
+
+    // Cache Three.js modules in Cache API for offline reuse when served over HTTP(S)
+    if ('caches' in window && location.protocol.startsWith('http')) {
+      caches.open('changi-t3-offline-v1').then(cache => {
+        const urls = [
+          location.href,
+          'https://esm.sh/three@0.170.0',
+          'https://esm.sh/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js',
+          'https://esm.sh/three@0.170.0/examples/jsm/postprocessing/RenderPass.js',
+          'https://esm.sh/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js',
+          'https://esm.sh/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js'
+        ];
+        urls.forEach(u => cache.add(u).catch(() => {}));
+      }).catch(() => {});
+    }
+  } catch (_) {}
+})();
+
+/* ============================================================================
+   1. PERSISTENT STATE & SETTINGS
+   ============================================================================ */
+const SAVE_KEY = 'changi_t3_03am_save_v1';
+const DEFAULT_SAVE = {
+  pos: { x: 41.5, y: 6.0, z: -9.0 },
+  yaw: Math.PI * 0.5, // Facing West across Check-in toward Green Wall Atrium
+  pitch: -0.02,
+  seals: [false, false, false], // [B2 MRT, L3 Cinema, L4 Viewing Mall]
+  pierStep: 0,                  // 0..7 (A14 -> A21)
+  a21Unlocked: false,
+  belt44Inspected: false,
+  discoveredZones: ['L2_CHECKIN'],
+  deaths: 0,
+  elapsedSec: 0,
+  flashlightOn: false,
+  battery: 1.0,
+  settings: { sens: 1.1, vol: 0.75, gfx: 'med', vhsFx: 'on', vhsHud: true }
+};
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return structuredClone(DEFAULT_SAVE);
+    const parsed = JSON.parse(raw);
+    return {
+      ...structuredClone(DEFAULT_SAVE),
+      ...parsed,
+      pos: { ...DEFAULT_SAVE.pos, ...(parsed.pos || {}) },
+      seals: Array.isArray(parsed.seals) && parsed.seals.length === 3 ? parsed.seals : [false, false, false],
+      discoveredZones: Array.isArray(parsed.discoveredZones) ? parsed.discoveredZones : ['L2_CHECKIN'],
+      settings: { ...DEFAULT_SAVE.settings, ...(parsed.settings || {}) }
+    };
+  } catch (_) {
+    return structuredClone(DEFAULT_SAVE);
+  }
+}
+
+const gameState = loadSave();
+
+function persistSave() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+  } catch (_) {}
+}
+
+/* ============================================================================
+   2. CORE RENDERER, SCENE, CAMERA & VHS POST-PROCESSING
+   ============================================================================ */
+const canvas = document.getElementById('game-canvas');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: false,
+  powerPreference: 'high-performance',
+  stencil: false
+});
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.24;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = false; // Zero shadow-map overhead for locked 60 FPS on iPad Safari
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x060a12);
+scene.fog = new THREE.FogExp2(0x080d16, 0.0042);
+
+const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.12, 520);
+camera.rotation.order = 'YXZ';
+
+// Readable, moody 3:00 AM architectural lighting (navigable WITHOUT flashlight!)
+const hemiLight = new THREE.HemisphereLight(0x7c97be, 0x3b3228, 0.92);
+scene.add(hemiLight);
+
+const moonDir = new THREE.DirectionalLight(0x8eaad4, 0.34);
+moonDir.position.set(-90, 110, -40);
+scene.add(moonDir);
+
+const warmBounceDir = new THREE.DirectionalLight(0x6b563c, 0.22);
+warmBounceDir.position.set(80, 45, 50);
+scene.add(warmBounceDir);
+
+// Bonus Flashlight (slow drain, warm LED beam, subtle smooth lag)
+const flashlight = new THREE.SpotLight(0xfff3db, 0, 48, Math.PI / 4.8, 0.56, 1.22);
+const flashTarget = new THREE.Object3D();
+scene.add(flashlight);
+scene.add(flashTarget);
+flashlight.target = flashTarget;
+
+// Dynamic Reusable Local PointLight Pool (8 active lights follow player seamlessly)
+const LIGHT_POOL_SIZE = 8;
+const lightPool = [];
+for (let i = 0; i < LIGHT_POOL_SIZE; i++) {
+  const pl = new THREE.PointLight(0xdce8ff, 0, 28, 1.55);
+  pl.visible = false;
+  scene.add(pl);
+  lightPool.push(pl);
+}
+const lightAnchors = [];
+function registerLightAnchor(x, y, z, color, intensity, distance, zone, flickerRate = 0) {
+  lightAnchors.push({ x, y, z, color, intensity, distance, zone, flickerRate, seed: Math.random() * 100 });
+}
+
+// VHS Post-Processing Shader
+const VHSShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uIntensity: { value: 1.0 },
+    uDread: { value: 0.0 },
+    uGlitchBurst: { value: 0.0 }
+  },
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tDiffuse;
+    uniform float uTime;
+    uniform float uIntensity;
+    uniform float uDread;
+    uniform float uGlitchBurst;
+    varying vec2 vUv;
+
+    float rand(vec2 co) {
+      return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    }
+
+    void main() {
+      if (uIntensity <= 0.01) {
+        gl_FragColor = texture2D(tDiffuse, vUv);
+        return;
+      }
+      vec2 uv = vUv;
+      // Subtle CRT/camcorder barrel distortion
+      vec2 centered = uv - 0.5;
+      float r2 = dot(centered, centered);
+      float barrel = (0.045 + uDread * 0.05) * uIntensity;
+      uv = 0.5 + centered * (1.0 + barrel * r2);
+
+      if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
+        gl_FragColor = vec4(0.01, 0.01, 0.015, 1.0);
+        return;
+      }
+
+      // Horizontal VHS tracking tear wave
+      float tearBand = sin(uv.y * 14.0 - uTime * 3.8);
+      float tearMask = smoothstep(0.92 - uDread * 0.28 - uGlitchBurst * 0.45, 1.0, tearBand);
+      float jitter = (rand(vec2(floor(uv.y * 180.0), floor(uTime * 24.0))) - 0.5)
+                   * (0.004 + uDread * 0.026 + uGlitchBurst * 0.085) * tearMask * uIntensity;
+      uv.x = clamp(uv.x + jitter, 0.001, 0.999);
+
+      // Chromatic aberration + slight analog horizontal chroma bleed
+      float ca = (0.0014 + uDread * 0.0065 + uGlitchBurst * 0.018) * uIntensity;
+      float r = texture2D(tDiffuse, vec2(clamp(uv.x + ca, 0.0, 1.0), uv.y)).r;
+      float g = texture2D(tDiffuse, uv).g;
+      float b = texture2D(tDiffuse, vec2(clamp(uv.x - ca, 0.0, 1.0), uv.y)).b;
+      vec3 col = vec3(r, g, b);
+
+      // Subtle analog chroma smear
+      vec3 bleed = texture2D(tDiffuse, vec2(clamp(uv.x - 0.0045, 0.0, 1.0), uv.y)).rgb;
+      col = mix(col, vec3(col.r, bleed.g, col.b), 0.16 * uIntensity);
+
+      // Scanlines
+      float scan = sin(uv.y * 620.0) * 0.032 * uIntensity;
+      col -= scan;
+
+      // Analog tape grain
+      float grain = (rand(uv * vec2(420.0, 260.0) + fract(uTime * 19.3)) - 0.5)
+                  * (0.055 + uDread * 0.14 + uGlitchBurst * 0.35) * uIntensity;
+      col += grain;
+
+      // Subtle camcorder cold-green shadow tint & vignette
+      float vig = 1.0 - smoothstep(0.32, 0.96, length(centered) * 1.28);
+      col *= mix(1.0, 0.62 + 0.38 * vig, uIntensity);
+      col = mix(col, col * vec3(0.95, 1.01, 1.04), 0.28 * uIntensity);
+
+      // Dread red pulse at edges
+      col.r += uDread * 0.14 * (1.0 - vig);
+
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `
+};
+
+let composer, bloomPass, vhsPass;
+function setupPostProcessing() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.floor(w * 0.5), Math.floor(h * 0.5)), 0.38, 0.52, 0.72);
+  composer.addPass(bloomPass);
+  vhsPass = new ShaderPass(VHSShader);
+  composer.addPass(vhsPass);
+}
+
+function applyGraphicsQuality() {
+  const q = gameState.settings.gfx;
+  const maxDpr = q === 'low' ? 1.0 : q === 'high' ? 2.0 : 1.4;
+  const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  if (composer) {
+    composer.setPixelRatio(dpr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    bloomPass.resolution.set(Math.floor(window.innerWidth * 0.5), Math.floor(window.innerHeight * 0.5));
+  }
+  if (vhsPass) {
+    const mode = gameState.settings.vhsFx;
+    vhsPass.uniforms.uIntensity.value = mode === 'off' ? 0.0 : mode === 'subtle' ? 0.48 : 1.0;
+  }
+}
+
+setupPostProcessing();
+applyGraphicsQuality();
+window.addEventListener('resize', applyGraphicsQuality);
+
+/* ============================================================================
+   3. PROCEDURAL PBR TEXTURE & CANVAS MATERIAL FACTORY (ZERO EXTERNAL FILES)
+   ============================================================================ */
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+function toTexture(canvas, repeatX = 1, repeatY = 1, isSRGB = true) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// 3A. Changi Terminal 3 Brintons Axminster Carpet (Earthy warm brown, ochre, gold & organic geometric weave)
+function createChangiCarpetTextures(anomalousGrey = false) {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  const b = makeCanvas(512, 512);
+  const bctx = b.getContext('2d');
+
+  // Warm base gradient
+  ctx.fillStyle = anomalousGrey ? '#373a40' : '#4a3a29';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Woven fiber grain + bump
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, 512, 512);
+
+  const palette = anomalousGrey
+    ? ['#2d3036', '#464a52', '#5b6068', '#3e4148']
+    : ['#5e4930', '#795f3c', '#3b2d1f', '#9a7b45', '#685234'];
+
+  // Organic layered botanical/geometric rectangles characteristic of T3 Axminster carpet
+  for (let i = 0; i < 42; i++) {
+    const x = (i * 97) % 512;
+    const y = (i * 151) % 512;
+    const rw = 52 + (i % 5) * 28;
+    const rh = 38 + (i % 4) * 24;
+    ctx.fillStyle = palette[i % palette.length];
+    ctx.globalAlpha = 0.24;
+    ctx.fillRect(x, y, rw, rh);
+    if (x + rw > 512) ctx.fillRect(x - 512, y, rw, rh);
+    if (y + rh > 512) ctx.fillRect(x, y - 512, rw, rh);
+  }
+  ctx.globalAlpha = 1.0;
+
+  // Flowing curved gold/tan organic ribs
+  ctx.lineWidth = 4;
+  for (let row = 0; row < 8; row++) {
+    ctx.strokeStyle = anomalousGrey ? 'rgba(130,136,146,0.22)' : (row % 2 ? 'rgba(182,146,74,0.28)' : 'rgba(42,30,18,0.34)');
+    ctx.beginPath();
+    for (let x = 0; x <= 512; x += 16) {
+      const y = ((row * 64) + Math.sin((x / 512) * Math.PI * 2 + row) * 14 + 512) % 512;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Subtle woven tuft micro-noise
+  for (let y = 0; y < 512; y += 4) {
+    for (let x = 0; x < 512; x += 4) {
+      const n = ((Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1 + 1) % 1;
+      const v = Math.floor(n * 30 - 15);
+      ctx.fillStyle = v > 0 ? `rgba(255,235,195,${v / 260})` : `rgba(12,8,4,${-v / 220})`;
+      ctx.fillRect(x, y, 3, 3);
+      const bv = 115 + Math.floor(n * 34);
+      bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
+      bctx.fillRect(x, y, 3, 3);
+    }
+  }
+  return {
+    map: toTexture(c, 1, 1, true),
+    bumpMap: toTexture(b, 1, 1, false)
+  };
+}
+
+// 3B. Polished Cream Granite / Terrazzo Airport Tiles
+function createTerrazzoTextures() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  const r = makeCanvas(512, 512);
+  const rctx = r.getContext('2d');
+
+  ctx.fillStyle = '#c8bfb0';
+  ctx.fillRect(0, 0, 512, 512);
+  rctx.fillStyle = '#404040'; // low roughness ~0.25 for crisp specular reflections
+  rctx.fillRect(0, 0, 512, 512);
+
+  // Subtle tile variation (4x4 slabs)
+  const step = 128;
+  for (let ty = 0; ty < 4; ty++) {
+    for (let tx = 0; tx < 4; tx++) {
+      const shade = ((tx * 7 + ty * 13) % 5) * 4 - 8;
+      ctx.fillStyle = `rgb(${202 + shade},${194 + shade},${180 + shade})`;
+      ctx.fillRect(tx * step + 2, ty * step + 2, step - 4, step - 4);
+      const rVal = 52 + ((tx + ty) % 3) * 14;
+      rctx.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+      rctx.fillRect(tx * step + 2, ty * step + 2, step - 4, step - 4);
+    }
+  }
+  // Fine stone aggregate flecks
+  for (let i = 0; i < 2400; i++) {
+    const x = (i * 193) % 512;
+    const y = (i * 317) % 512;
+    const sz = 1 + (i % 3);
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(90,82,72,0.22)' : 'rgba(250,245,235,0.28)';
+    ctx.fillRect(x, y, sz, sz);
+  }
+  // Crisp grout lines
+  ctx.strokeStyle = 'rgba(72,66,58,0.45)';
+  ctx.lineWidth = 2;
+  rctx.strokeStyle = '#c8c8c8';
+  rctx.lineWidth = 3;
+  for (let k = 0; k <= 512; k += step) {
+    ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, k); ctx.lineTo(512, k); ctx.stroke();
+    rctx.beginPath(); rctx.moveTo(k, 0); rctx.lineTo(k, 512); rctx.stroke();
+    rctx.beginPath(); rctx.moveTo(0, k); rctx.lineTo(512, k); rctx.stroke();
+  }
+  return {
+    map: toTexture(c, 1, 1, true),
+    roughnessMap: toTexture(r, 1, 1, false)
+  };
+}
+
+// 3C. Perforated Anodized Aluminum / Ceiling Louver Texture
+function createPerfMetalTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#aeb4bc';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillStyle = '#484e57';
+  for (let y = 8; y < 256; y += 16) {
+    for (let x = 8; x < 256; x += 16) {
+      ctx.beginPath();
+      ctx.arc(x + ((y / 16) % 2 ? 8 : 0), y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(2, 2, 252, 252);
+  return toTexture(c, 1, 1, true);
+}
+
+// 3D. Travellator / Escalator Ribbed Steel Treads with Changi Yellow Edge Strips
+function createTravellatorTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4b5058';
+  ctx.fillRect(0, 0, 256, 256);
+  // Yellow safety border strips
+  ctx.fillStyle = '#e5b800';
+  ctx.fillRect(0, 0, 18, 256);
+  ctx.fillRect(238, 0, 18, 256);
+  // Longitudinal metallic grooves
+  for (let x = 22; x < 234; x += 6) {
+    ctx.fillStyle = (x % 12 === 0) ? '#2e3238' : '#6f7680';
+    ctx.fillRect(x, 0, 3, 256);
+  }
+  // Horizontal pallet seam lines
+  ctx.fillStyle = '#1f2226';
+  for (let y = 0; y < 256; y += 64) {
+    ctx.fillRect(18, y, 220, 4);
+  }
+  return toTexture(c, 1, 1, true);
+}
+
+// 3E. Green Wall Lush Vertical Tropical Tapestry Texture
+function createGreenWallTexture() {
+  const c = makeCanvas(512, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#101f14';
+  ctx.fillRect(0, 0, 512, 512);
+  // Trellis wires
+  ctx.strokeStyle = 'rgba(65,85,72,0.35)';
+  ctx.lineWidth = 2;
+  for (let x = 0; x < 512; x += 32) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 512); ctx.stroke();
+  }
+  const greens = ['#1b3b21', '#254d2b', '#2f6132', '#17301b', '#3e733b', '#4d7c3f'];
+  for (let i = 0; i < 680; i++) {
+    const x = (i * 137.5) % 512;
+    const y = (i * 223.1) % 512;
+    const rx = 8 + (i % 14);
+    const ry = 14 + (i % 18);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(((i * 41) % 360) * Math.PI / 180);
+    ctx.fillStyle = greens[i % greens.length];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  return toTexture(c, 1, 1, true);
+}
+
+// 3F. Shuttered Shopfront Perforated Metal Grille
+function createShutterTexture() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#2d3138';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 12) {
+    ctx.fillStyle = '#3f454e';
+    ctx.fillRect(0, y, 256, 7);
+    ctx.fillStyle = '#181b20';
+    ctx.fillRect(0, y + 7, 256, 3);
+    for (let x = 6; x < 256; x += 14) {
+      ctx.fillRect(x, y + 2, 7, 3);
+    }
+  }
+  return toTexture(c, 1, 1, true);
+}
+
+// 3G. Cascading Laminated Glass Waterfall Texture (UV-scrolled every frame)
+function createWaterfallTexture() {
+  const c = makeCanvas(256, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#193244';
+  ctx.fillRect(0, 0, 256, 512);
+  for (let i = 0; i < 120; i++) {
+    const x = (i * 29) % 256;
+    const y = (i * 83) % 512;
+    const h = 45 + (i % 90);
+    const grad = ctx.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, 'rgba(160,225,255,0)');
+    grad.addColorStop(0.5, 'rgba(195,240,255,0.45)');
+    grad.addColorStop(1, 'rgba(160,225,255,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, 3 + (i % 4), h);
+  }
+  return toTexture(c, 1, 1, true);
+}
+
+// 3H. Authentic Changi Wayfinding Lightbox Sign Generator
+function makeChangiSignTexture(mainText, subText = '', opts = {}) {
+  const w = opts.w || 512;
+  const h = opts.h || 128;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = opts.bg || '#231d19'; // Changi architectural espresso brown
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle gold/yellow top trim bar
+  ctx.fillStyle = opts.accent || '#fccf00';
+  ctx.fillRect(0, 0, w, 8);
+  ctx.fillRect(0, h - 4, w, 4);
+
+  ctx.save();
+  if (opts.upsideDown) {
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.rotate(Math.PI);
+    ctx.translate(-w * 0.5, -h * 0.5);
+  }
+
+  // Optional directional arrow block
+  let textLeft = 26;
+  if (opts.arrow) {
+    ctx.fillStyle = opts.accent || '#fccf00';
+    ctx.font = 'bold 54px -apple-system, Helvetica, Arial, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(opts.arrow, 22, h * 0.54);
+    textLeft = 86;
+  }
+
+  ctx.fillStyle = opts.color || '#ffffff';
+  ctx.font = `700 ${opts.fontSize || 40}px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(mainText, textLeft, subText ? h * 0.42 : h * 0.54);
+
+  if (subText) {
+    ctx.fillStyle = opts.subColor || '#fccf00';
+    ctx.font = `600 ${opts.subSize || 24}px -apple-system, "Segoe UI", Helvetica, Arial, sans-serif`;
+    ctx.fillText(subText, textLeft, h * 0.76);
+  }
+  ctx.restore();
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+// 3I. Dynamic Live Procedural FIDS Board Texture
+const fidsCanvas = makeCanvas(512, 256);
+const fidsCtx = fidsCanvas.getContext('2d');
+const fidsTexture = new THREE.CanvasTexture(fidsCanvas);
+fidsTexture.colorSpace = THREE.SRGBColorSpace;
+
+const pierFidsCanvas = makeCanvas(512, 256);
+const pierFidsCtx = pierFidsCanvas.getContext('2d');
+const pierFidsTexture = new THREE.CanvasTexture(pierFidsCanvas);
+pierFidsTexture.colorSpace = THREE.SRGBColorSpace;
+
+const BASE_FLIGHTS = [
+  ['03:05', 'SQ 318', 'LONDON LHR', 'B4', 'DEPARTED'],
+  ['03:10', 'SQ 012', 'TOKYO NRT', 'A8', 'GATE CLOSED'],
+  ['03:15', 'SQ 221', 'SYDNEY SYD', 'B2', 'DEPARTED'],
+  ['03:20', 'SQ 026', 'FRANKFURT', 'A5', 'CANCELLED'],
+  ['03:25', 'TR 402', 'PENANG', 'B7', 'NO FLIGHT'],
+  ['03:00', 'SQ 000', 'DEPARTURE', 'A21', 'FINAL CALL']
+];
+
+function updateFIDSCanvases(elapsed, anomalyFids = false) {
+  const drawBoard = (ctx, isPierAnomaly) => {
+    ctx.fillStyle = '#070c16';
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = isPierAnomaly ? '#3a0b0e' : '#1b1612';
+    ctx.fillRect(0, 0, 512, 34);
+    ctx.fillStyle = isPierAnomaly ? '#ff4444' : '#fccf00';
+    ctx.font = 'bold 18px "Courier New", monospace';
+    ctx.fillText(isPierAnomaly ? 'DEPARTURES // ANOMALY DETECTED' : 'DEPARTURES // TERMINAL 3', 14, 23);
+
+    const mins = Math.floor((elapsed % 3600) / 60);
+    const clk = `03:${String(mins).padStart(2, '0')}`;
+    ctx.fillStyle = '#dce6f8';
+    ctx.fillText(clk, 444, 23);
+
+    // Column headers
+    ctx.fillStyle = '#7e90ac';
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('TIME   FLIGHT   DESTINATION      GATE   STATUS', 14, 52);
+
+    const allSeals = gameState.seals[0] && gameState.seals[1] && gameState.seals[2];
+    for (let i = 0; i < BASE_FLIGHTS.length; i++) {
+      const y = 78 + i * 26;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.0)';
+      ctx.fillRect(8, y - 16, 496, 22);
+
+      let [tm, fl, dst, gt, st] = BASE_FLIGHTS[i];
+      if (isPierAnomaly) {
+        tm = '03:00'; fl = 'ERR 00'; dst = 'TURN BACK NOW'; gt = 'A00'; st = 'TURN BACK';
+      } else if (i === 5) {
+        st = allSeals ? 'BOARDING' : 'SEALS LOCKED';
+      }
+
+      ctx.font = 'bold 15px "Courier New", monospace';
+      ctx.fillStyle = isPierAnomaly ? '#ff5555' : (i === 5 ? '#fccf00' : '#d8e3f4');
+      ctx.fillText(`${tm}  ${fl.padEnd(7)} ${dst.padEnd(15)} ${gt.padEnd(5)}`, 14, y);
+      ctx.fillStyle = isPierAnomaly ? '#ff2a2a' : (i === 5 ? (allSeals ? '#4fff88' : '#ff6b57') : '#899bb8');
+      ctx.fillText(st, 384, y);
+    }
+
+    // Subtle terminal maintenance status footer (3 diegetic seal dots — zero arcade HUD!)
+    ctx.fillStyle = '#0c121f';
+    ctx.fillRect(0, 224, 512, 32);
+    ctx.font = 'bold 12px monospace';
+    const labels = ['B2-MRT', 'L3-CINEMA', 'L4-ATC'];
+    for (let s = 0; s < 3; s++) {
+      const sx = 16 + s * 165;
+      ctx.fillStyle = gameState.seals[s] ? '#39ff7a' : '#ff3d3d';
+      ctx.beginPath(); ctx.arc(sx + 6, 240, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a8b7ce';
+      ctx.fillText(`${labels[s]}:${gameState.seals[s] ? 'OPEN' : 'SEAL'}`, sx + 16, 244);
+    }
+  };
+
+  drawBoard(fidsCtx, false);
+  fidsTexture.needsUpdate = true;
+  drawBoard(pierFidsCtx, anomalyFids);
+  pierFidsTexture.needsUpdate = true;
+}
+
+// 3J. Dynamic ST3PS & L3 Cinema Screen Canvases (Diegetic Exit 8 / Seal Clues)
+const screenCanvas = makeCanvas(512, 256);
+const screenCtx = screenCanvas.getContext('2d');
+const screenTexture = new THREE.CanvasTexture(screenCanvas);
+screenTexture.colorSpace = THREE.SRGBColorSpace;
+
+function updateMediaScreen(elapsed) {
+  const ctx = screenCtx;
+  ctx.fillStyle = '#05080f';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Subtle VHS scanlines
+  ctx.fillStyle = 'rgba(130, 190, 255, 0.06)';
+  for (let y = 0; y < 256; y += 6) ctx.fillRect(0, y, 512, 2);
+
+  const slide = Math.floor(elapsed / 7) % 3;
+  ctx.fillStyle = '#fccf00';
+  ctx.font = 'bold 18px "Courier New", monospace';
+  if (slide === 0) {
+    ctx.fillText('CHANGI T3 // NIGHT OPERATIONS BROADCAST', 24, 38);
+    ctx.fillStyle = '#dce8ff';
+    ctx.font = '15px "Courier New", monospace';
+    ctx.fillText('ALL LANDSIDE EXITS SEALED UNTIL 05:30', 24, 84);
+    ctx.fillText('ACTIVE DEPARTURE: FLIGHT SQ 000', 24, 114);
+    ctx.fillText('SOUTH PIER PROTOCOL: GATES A14 -> A21', 24, 144);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.fillText('IF AN ANOMALY APPEARS ON PIER A: TURN BACK.', 24, 186);
+    ctx.fillStyle = '#8ef5b0';
+    ctx.fillText('IF PIER A IS NORMAL: CONTINUE FORWARD.', 24, 214);
+  } else if (slide === 1) {
+    ctx.fillText('TERMINAL LOCKDOWN OVERRIDE SCHEMATIC', 24, 38);
+    const items = [
+      ['SEAL 01: B2 MRT CG2 TUNNEL CONTROL', gameState.seals[0]],
+      ['SEAL 02: L3 TRANSIT MOVIE THEATRE', gameState.seals[1]],
+      ['SEAL 03: L4 SOUTH VIEWING MALL ATC', gameState.seals[2]]
+    ];
+    items.forEach(([txt, ok], idx) => {
+      ctx.fillStyle = ok ? '#49ff88' : '#ff4d4d';
+      ctx.font = 'bold 15px "Courier New", monospace';
+      ctx.fillText(`[${ok ? 'OPEN' : 'LOCK'}] ${txt}`, 26, 92 + idx * 42);
+    });
+    ctx.fillStyle = '#8fa4c2';
+    ctx.font = '13px monospace';
+    ctx.fillText('RELEASE ALL 3 SEALS TO OPEN A21 AEROBRIDGE', 26, 224);
+  } else {
+    ctx.fillText('BAGGAGE BELT 44 // UNCLAIMED ITEM ALERT', 24, 38);
+    ctx.fillStyle = '#cfdcf0';
+    ctx.font = '15px "Courier New", monospace';
+    ctx.fillText('LEVEL 1 ARRIVAL BAGGAGE HALL — BELT 44', 24, 92);
+    ctx.fillText('DO NOT STARE INTO DARK CORRIDORS.', 24, 132);
+    ctx.fillText('IT MOVES FASTER WHEN IT SEES YOU.', 24, 166);
+    ctx.fillStyle = '#fccf00';
+    ctx.fillText(`RECORDING TIME: 03:${String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0')}:XX`, 24, 216);
+  }
+  screenTexture.needsUpdate = true;
+}
+
+// Shared Material Registry (minimizes shader recompilation & VRAM on iPad Safari)
+const carpetTex = createChangiCarpetTextures(false);
+const carpetAnomTex = createChangiCarpetTextures(true);
+const terrazzoTex = createTerrazzoTextures();
+const perfMetalTex = createPerfMetalTexture();
+const travellatorTex = createTravellatorTexture();
+const greenWallTex = createGreenWallTexture();
+const shutterTex = createShutterTexture();
+const waterfallTex = createWaterfallTexture();
+
+function makeTiledMat(baseTex, repX, repY, props) {
+  const map = baseTex.clone();
+  map.needsUpdate = true;
+  map.repeat.set(repX, repY);
+  return new THREE.MeshStandardMaterial({ map, ...props });
+}
+
+const MAT = {
+  carpetMain: new THREE.MeshStandardMaterial({
+    map: carpetTex.map, bumpMap: carpetTex.bumpMap, bumpScale: 0.04, roughness: 0.92, metalness: 0.02
+  }),
+  carpetAnom: new THREE.MeshStandardMaterial({
+    map: carpetAnomTex.map, bumpMap: carpetAnomTex.bumpMap, bumpScale: 0.03, roughness: 0.36, metalness: 0.12
+  }),
+  terrazzo: new THREE.MeshStandardMaterial({
+    map: terrazzoTex.map, roughnessMap: terrazzoTex.roughnessMap, roughness: 0.34, metalness: 0.08
+  }),
+  darkGranite: new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.36, metalness: 0.14 }),
+  warmWall: new THREE.MeshStandardMaterial({ color: 0xbbb2a4, roughness: 0.78, metalness: 0.04 }),
+  espressoTrim: new THREE.MeshStandardMaterial({ color: 0x261f1a, roughness: 0.5, metalness: 0.22 }),
+  steelBrushed: new THREE.MeshStandardMaterial({ color: 0x8d95a0, roughness: 0.34, metalness: 0.78 }),
+  darkSteel: new THREE.MeshStandardMaterial({ color: 0x2c323b, roughness: 0.45, metalness: 0.68 }),
+  perfAluminum: new THREE.MeshStandardMaterial({ map: perfMetalTex, color: 0xc8cfd8, roughness: 0.46, metalness: 0.55 }),
+  woodPanel: new THREE.MeshStandardMaterial({ color: 0x5c3e26, roughness: 0.62, metalness: 0.06 }),
+  shutter: new THREE.MeshStandardMaterial({ map: shutterTex, roughness: 0.55, metalness: 0.65 }),
+  greenWall: new THREE.MeshStandardMaterial({ map: greenWallTex, roughness: 0.88, metalness: 0.02 }),
+  waterfall: new THREE.MeshStandardMaterial({
+    map: waterfallTex, color: 0x9ce2ff, emissive: 0x16445e, emissiveIntensity: 0.65,
+    roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.86
+  }),
+  travellator: new THREE.MeshStandardMaterial({ map: travellatorTex, roughness: 0.45, metalness: 0.65 }),
+  glassCurtain: new THREE.MeshPhysicalMaterial({
+    color: 0x8fb4d8, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.24, depthWrite: false
+  }),
+  glassRail: new THREE.MeshPhysicalMaterial({
+    color: 0xaad0ee, roughness: 0.12, metalness: 0.08, transparent: true, opacity: 0.32, depthWrite: false
+  }),
+  emissiveCool: new THREE.MeshStandardMaterial({ color: 0xeaf4ff, emissive: 0xd6eaff, emissiveIntensity: 1.55, roughness: 0.2 }),
+  emissiveWarm: new THREE.MeshStandardMaterial({ color: 0xfff0d0, emissive: 0xffd590, emissiveIntensity: 1.35, roughness: 0.2 }),
+  emissiveYellow: new THREE.MeshStandardMaterial({ color: 0xfccf00, emissive: 0xfccf00, emissiveIntensity: 1.2, roughness: 0.3 }),
+  emissiveRed: new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xff2222, emissiveIntensity: 1.8, roughness: 0.2 }),
+  emissiveGreen: new THREE.MeshStandardMaterial({ color: 0x3dff88, emissive: 0x22ee66, emissiveIntensity: 1.8, roughness: 0.2 }),
+  emissiveBlue: new THREE.MeshStandardMaterial({ color: 0x3ba8ff, emissive: 0x2288ff, emissiveIntensity: 2.0, roughness: 0.2 }),
+  fidsMain: new THREE.MeshBasicMaterial({ map: fidsTexture }),
+  fidsPier: new THREE.MeshBasicMaterial({ map: pierFidsTexture }),
+  mediaScreen: new THREE.MeshBasicMaterial({ map: screenTexture }),
+  tarmac: new THREE.MeshStandardMaterial({ color: 0x151920, roughness: 0.42, metalness: 0.18 }),
+  seatLeather: new THREE.MeshStandardMaterial({ color: 0x2b282b, roughness: 0.58, metalness: 0.12 }),
+  rubberBlack: new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85, metalness: 0.05 }),
+  redGloss: new THREE.MeshStandardMaterial({ color: 0xa6181c, roughness: 0.18, metalness: 0.25 }),
+  whiteGloss: new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 0.25, metalness: 0.12 })
+};
+
+/* ============================================================================
+   4. PROCEDURAL WEB AUDIO ENGINE (ZERO EXTERNAL AUDIO FILES)
+   ============================================================================ */
+class ChangiAudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.unlocked = false;
+    this.stepAccum = 0;
+    this.nextPATime = 14;
+    this.dreadGain = null;
+    this.dreadOsc = null;
+    this.travGain = null;
+    this.extGain = null;
+    this.noiseBuffer = null;
+  }
+
+  unlock() {
+    if (this.unlocked) {
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = gameState.settings.vol;
+    this.master.connect(this.ctx.destination);
+
+    // Reusable 3-second noise buffer
+    const sr = this.ctx.sampleRate;
+    this.noiseBuffer = this.ctx.createBuffer(1, sr * 3, sr);
+    const data = this.noiseBuffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.03 * white) / 1.03;
+      data[i] = last * 3.1;
+    }
+
+    // Layer 1: Continuous HVAC Terminal Air-Handling Rumble
+    const hvacSrc = this.ctx.createBufferSource();
+    hvacSrc.buffer = this.noiseBuffer;
+    hvacSrc.loop = true;
+    const hvacFilter = this.ctx.createBiquadFilter();
+    hvacFilter.type = 'lowpass';
+    hvacFilter.frequency.value = 145;
+    const hvacGain = this.ctx.createGain();
+    hvacGain.gain.value = 0.22;
+    hvacSrc.connect(hvacFilter).connect(hvacGain).connect(this.master);
+    hvacSrc.start();
+
+    // Layer 2: Subtle 100 Hz Fluorescent Ballast Hum
+    const humOsc = this.ctx.createOscillator();
+    humOsc.type = 'sawtooth';
+    humOsc.frequency.value = 100;
+    const humFilter = this.ctx.createBiquadFilter();
+    humFilter.type = 'bandpass';
+    humFilter.frequency.value = 100;
+    humFilter.Q.value = 12;
+    const humGain = this.ctx.createGain();
+    humGain.gain.value = 0.018;
+    humOsc.connect(humFilter).connect(humGain).connect(this.master);
+    humOsc.start();
+
+    // Layer 3: Travellator / Escalator Motor Hum (modulated by proximity)
+    const travOsc = this.ctx.createOscillator();
+    travOsc.type = 'triangle';
+    travOsc.frequency.value = 64;
+    this.travGain = this.ctx.createGain();
+    this.travGain.gain.value = 0.0;
+    travOsc.connect(this.travGain).connect(this.master);
+    travOsc.start();
+
+    // Layer 4: Exterior Muffled Jet / Tarmac Drone near curtain walls
+    const extSrc = this.ctx.createBufferSource();
+    extSrc.buffer = this.noiseBuffer;
+    extSrc.loop = true;
+    const extFilter = this.ctx.createBiquadFilter();
+    extFilter.type = 'bandpass';
+    extFilter.frequency.value = 260;
+    extFilter.Q.value = 1.4;
+    this.extGain = this.ctx.createGain();
+    this.extGain.gain.value = 0.02;
+    extSrc.connect(extFilter).connect(this.extGain).connect(this.master);
+    extSrc.start();
+
+    // Layer 5: Spatialized Dread Sub-Bass & Static when Shadow Entity nears
+    this.dreadOsc = this.ctx.createOscillator();
+    this.dreadOsc.type = 'sawtooth';
+    this.dreadOsc.frequency.value = 41;
+    const dreadFilter = this.ctx.createBiquadFilter();
+    dreadFilter.type = 'lowpass';
+    dreadFilter.frequency.value = 110;
+    this.dreadGain = this.ctx.createGain();
+    this.dreadGain.gain.value = 0.0;
+    this.dreadOsc.connect(dreadFilter).connect(this.dreadGain).connect(this.master);
+    this.dreadOsc.start();
+
+    this.unlocked = true;
+  }
+
+  setVolume(v) {
+    if (this.master && this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+  }
+
+  playFootstep(surface = 'carpet', sprinting = false) {
+    if (!this.unlocked) return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    if (surface === 'terrazzo') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 880 + Math.random() * 240;
+      filter.Q.value = 1.8;
+      gain.gain.setValueAtTime(sprinting ? 0.19 : 0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+    } else if (surface === 'metal') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 1450 + Math.random() * 320;
+      filter.Q.value = 3.2;
+      gain.gain.setValueAtTime(sprinting ? 0.16 : 0.10, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.13);
+    } else {
+      // Plush Brintons carpet thud
+      filter.type = 'lowpass';
+      filter.frequency.value = 260 + Math.random() * 70;
+      gain.gain.setValueAtTime(sprinting ? 0.22 : 0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+    }
+    src.connect(filter).connect(gain).connect(this.master);
+    src.start(t, Math.random() * 1.5, 0.15);
+  }
+
+  // Authentic echoing 4-note Changi Airport PA Chime (with optional uncanny detune/reverse)
+  playChangiChime(reversed = false, muffledSpeech = true) {
+    if (!this.unlocked) return;
+    const t = this.ctx.currentTime;
+    const notes = reversed ? [587.3, 659.3, 523.3, 440.0] : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const start = t + idx * 0.28;
+      const osc = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc2.type = 'triangle';
+      const detune = reversed ? -22 : (Math.random() * 6 - 3);
+      osc.frequency.value = freq;
+      osc2.frequency.value = freq * 2.0;
+      osc.detune.value = detune;
+      g.gain.setValueAtTime(0.0001, start);
+      g.gain.linearRampToValueAtTime(0.055, start + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0005, start + 1.35);
+      osc.connect(g);
+      osc2.connect(g);
+      g.connect(this.master);
+      osc.start(start);
+      osc2.start(start);
+      osc.stop(start + 1.4);
+      osc2.stop(start + 1.4);
+    });
+    // Distant muffled PA announcement cadence
+    if (muffledSpeech) {
+      const spStart = t + 1.45;
+      for (let syl = 0; syl < 7; syl++) {
+        const st = spStart + syl * (0.24 + Math.random() * 0.12);
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 420 + (syl % 3) * 180;
+        bp.Q.value = 4.5;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.0001, st);
+        g.gain.linearRampToValueAtTime(0.045, st + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0005, st + 0.22);
+        src.connect(bp).connect(g).connect(this.master);
+        src.start(st, Math.random(), 0.25);
+      }
+    }
+  }
+
+  playTone(freq, dur = 0.14, type = 'sine', vol = 0.09) {
+    if (!this.unlocked) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    osc.connect(g).connect(this.master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  playDoorLock() {
+    this.playTone(170, 0.12, 'sawtooth', 0.11);
+    setTimeout(() => this.playTone(125, 0.18, 'square', 0.09), 110);
+  }
+
+  playSwitchClick(positive = true) {
+    this.playTone(positive ? 640 : 280, 0.09, 'triangle', 0.11);
+    if (positive) setTimeout(() => this.playTone(960, 0.18, 'sine', 0.1), 95);
+  }
+
+  playJumpscare() {
+    if (!this.unlocked) return;
+    const t = this.ctx.currentTime;
+    // Harsh white-noise burst
+    const nSrc = this.ctx.createBufferSource();
+    nSrc.buffer = this.noiseBuffer;
+    const hp = this.ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 450;
+    const nG = this.ctx.createGain();
+    nG.gain.setValueAtTime(0.65, t);
+    nG.gain.exponentialRampToValueAtTime(0.001, t + 1.05);
+    nSrc.connect(hp).connect(nG).connect(this.master);
+    nSrc.start(t, 0, 1.1);
+
+    // Dissonant metallic screech chord + sub slam
+    [55, 196, 207.6, 587, 622, 1175].forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = idx < 2 ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * (idx === 0 ? 0.5 : 1.18), t + 0.9);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(idx === 0 ? 0.42 : 0.14, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+      osc.connect(g).connect(this.master);
+      osc.start(t);
+      osc.stop(t + 1.0);
+    });
+  }
+
+  update(dt, dread, nearTravellator, nearWindow, anomalyClock) {
+    if (!this.unlocked) return;
+    const t = this.ctx.currentTime;
+    this.dreadGain.gain.setTargetAtTime(dread * 0.24, t, 0.12);
+    this.dreadOsc.frequency.setTargetAtTime(38 + dread * 24, t, 0.12);
+    this.travGain.gain.setTargetAtTime(nearTravellator ? 0.042 : 0.0, t, 0.2);
+    this.extGain.gain.setTargetAtTime(nearWindow ? 0.075 : 0.015, t, 0.3);
+
+    this.nextPATime -= dt;
+    if (this.nextPATime <= 0) {
+      this.nextPATime = 28 + Math.random() * 26;
+      this.playChangiChime(anomalyClock || Math.random() < 0.22, true);
+    }
+  }
+}
+
+const audio = new ChangiAudioEngine();
+
+/* ============================================================================
+   5. SPATIAL PHYSICS, ZONE CULLING (PVS) & INTERACTABLES REGISTRY
+   ============================================================================ */
+const floors = [];       // { minX, maxX, minZ, maxZ, y, surface, zone }
+const ramps = [];        // { minX, maxX, minZ, maxZ, y0, y1, axis, pushDir, surface, zone }
+const travellators = []; // { minX, maxX, minZ, maxZ, y, dirX, dirZ, speed, mesh, isPierA }
+const colliders = [];    // { minX, maxX, minY, maxY, minZ, maxZ, tag }
+const interactables = []; // { x, y, z, radius, label, onInteract, mesh, id }
+const animatedObjects = []; // callback(time, dt)
+
+// Zone Groups & Potentially Visible Set (PVS) for iPad Safari Performance
+const ZONES = {
+  B2_MALL: new THREE.Group(),
+  L1_MAIN: new THREE.Group(),
+  L2_CHECKIN: new THREE.Group(),
+  L2_TRANSIT: new THREE.Group(),
+  L2_PIER_B: new THREE.Group(),
+  L2_PIER_A: new THREE.Group(),
+  L2_PIER_A_LOOP: new THREE.Group(),
+  L3_MEZZ: new THREE.Group(),
+  L4_VIEWING: new THREE.Group(),
+  EXTERIOR: new THREE.Group()
+};
+Object.values(ZONES).forEach(g => scene.add(g));
+
+const ZONE_PVS = {
+  B2_MALL:        ['B2_MALL', 'L1_MAIN'],
+  L1_MAIN:        ['B2_MALL', 'L1_MAIN', 'L2_CHECKIN', 'L2_TRANSIT', 'L4_VIEWING', 'EXTERIOR'],
+  L2_CHECKIN:     ['L1_MAIN', 'L2_CHECKIN', 'L2_TRANSIT', 'L3_MEZZ', 'L4_VIEWING', 'EXTERIOR'],
+  L2_TRANSIT:     ['L1_MAIN', 'L2_CHECKIN', 'L2_TRANSIT', 'L2_PIER_A', 'L2_PIER_B', 'L3_MEZZ', 'L4_VIEWING', 'EXTERIOR'],
+  L2_PIER_B:      ['L2_TRANSIT', 'L2_PIER_B', 'L3_MEZZ', 'EXTERIOR'],
+  L2_PIER_A:      ['L2_TRANSIT', 'L2_PIER_A', 'L2_PIER_A_LOOP', 'L3_MEZZ', 'EXTERIOR'],
+  L2_PIER_A_LOOP: ['L2_PIER_A', 'L2_PIER_A_LOOP', 'EXTERIOR'],
+  L3_MEZZ:        ['L1_MAIN', 'L2_CHECKIN', 'L2_TRANSIT', 'L2_PIER_A', 'L2_PIER_B', 'L3_MEZZ', 'L4_VIEWING', 'EXTERIOR'],
+  L4_VIEWING:     ['L1_MAIN', 'L2_CHECKIN', 'L2_TRANSIT', 'L3_MEZZ', 'L4_VIEWING', 'EXTERIOR']
+};
+
+const ZONE_LABELS = {
+  B2_MALL:        ['BASEMENT 2', 'ST3PS & MRT CG2 CONCOURSE'],
+  L1_MAIN:        ['LEVEL 1', 'ARRIVAL & BAGGAGE HALL (BELTS 41-48)'],
+  L2_CHECKIN:     ['LEVEL 2', 'DEPARTURE CHECK-IN (ROWS 1-11)'],
+  L2_TRANSIT:     ['LEVEL 2', 'DEPARTURE TRANSIT PIAZZA'],
+  L2_PIER_B:      ['LEVEL 2', 'NORTH CONCOURSE — GATES B1-B8'],
+  L2_PIER_A:      ['LEVEL 2', 'SOUTH CONCOURSE — GATES A1-A14'],
+  L2_PIER_A_LOOP: ['LEVEL 2', 'SOUTH PIER — GATES A15-A21'],
+  L3_MEZZ:        ['LEVEL 3', 'TRANSIT MEZZANINE & LOUNGES'],
+  L4_VIEWING:     ['LEVEL 4 SOUTH', 'VIEWING MALL (LIFT LOBBY 17)']
+};
+
+// Reusable Box Geometry Helper
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+
+function addBox(parent, x, y, z, w, h, d, mat, addCol = false, colTag = '') {
+  const m = new THREE.Mesh(UNIT_BOX, mat);
+  m.position.set(x, y, z);
+  m.scale.set(w, h, d);
+  parent.add(m);
+  if (addCol) {
+    colliders.push({
+      minX: x - w * 0.5, maxX: x + w * 0.5,
+      minY: y - h * 0.5, maxY: y + h * 0.5,
+      minZ: z - d * 0.5, maxZ: z + d * 0.5,
+      tag: colTag
+    });
+  }
+  return m;
+}
+
+function addFloorSlab(parent, minX, maxX, minZ, maxZ, y, mat, surface, zone, thickness = 0.35) {
+  const w = maxX - minX;
+  const d = maxZ - minZ;
+  const cx = (minX + maxX) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, thickness, d), mat);
+  m.position.set(cx, y - thickness * 0.5, cz);
+  // Tile UVs proportionally to meters for sharp 1:1 textures
+  if (mat.map) {
+    const cloned = mat.clone();
+    cloned.map = mat.map.clone();
+    cloned.map.needsUpdate = true;
+    const scale = surface === 'carpet' ? 0.24 : 0.28;
+    cloned.map.repeat.set(Math.max(1, w * scale), Math.max(1, d * scale));
+    if (mat.bumpMap) {
+      cloned.bumpMap = mat.bumpMap.clone();
+      cloned.bumpMap.needsUpdate = true;
+      cloned.bumpMap.repeat.copy(cloned.map.repeat);
+    }
+    if (mat.roughnessMap) {
+      cloned.roughnessMap = mat.roughnessMap.clone();
+      cloned.roughnessMap.needsUpdate = true;
+      cloned.roughnessMap.repeat.copy(cloned.map.repeat);
+    }
+    m.material = cloned;
+  }
+  parent.add(m);
+  floors.push({ minX, maxX, minZ, maxZ, y, surface, zone });
+  return m;
+}
+
+function addEscalator(parent, minX, maxX, minZ, maxZ, y0, y1, zone, label = '') {
+  const w = maxX - minX;
+  const d = maxZ - minZ;
+  const cx = (minX + maxX) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  const dy = y1 - y0;
+  const len = Math.hypot(d, dy);
+  const angle = Math.atan2(dy, d);
+
+  const rampMat = MAT.travellator.clone();
+  rampMat.map = travellatorTex.clone();
+  rampMat.map.needsUpdate = true;
+  rampMat.map.repeat.set(1, Math.max(2, len * 0.5));
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 0.32, len), rampMat);
+  deck.position.set(cx, (y0 + y1) * 0.5 - 0.16, cz);
+  deck.rotation.x = -angle;
+  parent.add(deck);
+
+  // Glass side balustrades + rubber handrails
+  [-w * 0.5 + 0.12, w * 0.5 - 0.12].forEach(ox => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, len), MAT.glassRail);
+    rail.position.set(cx + ox, (y0 + y1) * 0.5 + 0.52, cz);
+    rail.rotation.x = -angle;
+    parent.add(rail);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, len), MAT.rubberBlack);
+    cap.position.set(cx + ox, (y0 + y1) * 0.5 + 1.06, cz);
+    cap.rotation.x = -angle;
+    parent.add(cap);
+  });
+
+  // Yellow comb plates at top & bottom landings
+  addBox(parent, cx, y0 + 0.02, minZ, w - 0.2, 0.04, 0.45, MAT.emissiveYellow);
+  addBox(parent, cx, y1 + 0.02, maxZ, w - 0.2, 0.04, 0.45, MAT.emissiveYellow);
+
+  ramps.push({ minX, maxX, minZ, maxZ, y0, y1, axis: 'z', surface: 'metal', zone });
+  animatedObjects.push((t, dt) => {
+    rampMat.map.offset.y -= dt * 0.55 * Math.sign(dy || 1);
+  });
+  return deck;
+}
+
+function addTravellator(parent, cx, y, z0, z1, width, dirZ, speed, isPierA = false) {
+  const len = Math.abs(z1 - z0);
+  const cz = (z0 + z1) * 0.5;
+  const mat = MAT.travellator.clone();
+  mat.map = travellatorTex.clone();
+  mat.map.needsUpdate = true;
+  mat.map.repeat.set(1, Math.max(4, len * 0.65));
+
+  const belt = new THREE.Mesh(new THREE.BoxGeometry(width, 0.08, len), mat);
+  belt.position.set(cx, y + 0.04, cz);
+  parent.add(belt);
+
+  // Brushed steel side housings & glass rails
+  [-width * 0.5 - 0.12, width * 0.5 + 0.12].forEach(ox => {
+    addBox(parent, cx + ox, y + 0.48, cz, 0.18, 0.96, len, MAT.steelBrushed, true);
+    addBox(parent, cx + ox, y + 0.98, cz, 0.22, 0.08, len, MAT.rubberBlack);
+  });
+  // Glowing yellow entry/exit comb strips
+  addBox(parent, cx, y + 0.05, Math.min(z0, z1) + 0.2, width, 0.04, 0.35, MAT.emissiveYellow);
+  addBox(parent, cx, y + 0.05, Math.max(z0, z1) - 0.2, width, 0.04, 0.35, MAT.emissiveYellow);
+
+  const entry = {
+    minX: cx - width * 0.5, maxX: cx + width * 0.5,
+    minZ: Math.min(z0, z1), maxZ: Math.max(z0, z1),
+    y, dirX: 0, dirZ, speed, mat, isPierA
+  };
+  travellators.push(entry);
+  return entry;
+}
+
+function addChangiSign(parent, x, y, z, w, h, mainText, subText, opts = {}) {
+  const tex = makeChangiSignTexture(mainText, subText, opts);
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.3
+  });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), [
+    MAT.espressoTrim, MAT.espressoTrim, MAT.espressoTrim, MAT.espressoTrim, faceMat, faceMat
+  ]);
+  body.position.set(x, y, z);
+  if (opts.rotY) body.rotation.y = opts.rotY;
+  parent.add(body);
+  // Thin suspension rods up to ceiling if hanging
+  if (opts.hangHeight) {
+    [-w * 0.38, w * 0.38].forEach(ox => {
+      const rod = new THREE.Mesh(UNIT_BOX, MAT.darkSteel);
+      rod.scale.set(0.05, opts.hangHeight, 0.05);
+      const rx = opts.rotY ? Math.cos(opts.rotY) * ox : ox;
+      const rz = opts.rotY ? -Math.sin(opts.rotY) * ox : 0;
+      rod.position.set(x + rx, y + h * 0.5 + opts.hangHeight * 0.5, z + rz);
+      parent.add(rod);
+    });
+  }
+  return { mesh: body, faceMat };
+}
+
+function addGlassBalustrade(parent, x1, z1, x2, z2, y, addCol = true) {
+  const dx = x2 - x1, dz = z2 - z1;
+  const len = Math.hypot(dx, dz);
+  const cx = (x1 + x2) * 0.5, cz = (z1 + z2) * 0.5;
+  const angle = Math.atan2(dx, dz);
+  const g = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, len), MAT.glassRail);
+  g.position.set(cx, y + 0.58, cz);
+  g.rotation.y = angle;
+  parent.add(g);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, len), MAT.steelBrushed);
+  rail.position.set(cx, y + 1.18, cz);
+  rail.rotation.y = angle;
+  parent.add(rail);
+  if (addCol) {
+    const pad = 0.22;
+    colliders.push({
+      minX: Math.min(x1, x2) - pad, maxX: Math.max(x1, x2) + pad,
+      minY: y, maxY: y + 1.6,
+      minZ: Math.min(z1, z2) - pad, maxZ: Math.max(z1, z2) + pad
+    });
+  }
+}
+
+// Helper for Lockdown Override Security Terminal (3 across T3: B2, L3, L4)
+const sealTerminals = [];
+function addSealTerminal(parent, x, y, z, rotY, sealIndex, title) {
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  grp.rotation.y = rotY;
+  parent.add(grp);
+
+  addBox(grp, 0, 0.72, 0, 0.72, 1.44, 0.45, MAT.darkSteel);
+  addBox(grp, 0, 1.48, 0, 0.76, 0.08, 0.48, MAT.espressoTrim);
+  const screenMat = new THREE.MeshStandardMaterial({
+    color: 0x111820, emissive: gameState.seals[sealIndex] ? 0x1aff66 : 0xff2b2b, emissiveIntensity: 1.3
+  });
+  const scr = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.36, 0.05), screenMat);
+  scr.position.set(0, 1.18, 0.23);
+  grp.add(scr);
+
+  const beaconMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff, emissive: gameState.seals[sealIndex] ? 0x28ff78 : 0xff2222, emissiveIntensity: 2.2
+  });
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.16, 10), beaconMat);
+  beacon.position.set(0, 1.58, 0);
+  grp.add(beacon);
+
+  const sign = addChangiSign(grp, 0, 2.05, 0.18, 1.6, 0.42, `SEAL 0${sealIndex + 1}`, title, {
+    fontSize: 34, subSize: 20, w: 384, h: 108
+  });
+
+  const rec = { sealIndex, screenMat, beaconMat, title };
+  sealTerminals.push(rec);
+
+  interactables.push({
+    id: `seal_${sealIndex}`,
+    x, y: y + 1.1, z,
+    radius: 3.0,
+    label: () => gameState.seals[sealIndex] ? `SEAL 0${sealIndex + 1} DISENGAGED` : `OVERRIDE SEAL 0${sealIndex + 1}`,
+    onInteract: () => {
+      if (gameState.seals[sealIndex]) {
+        showToast(`${title} — Override seal already open.`);
+        audio.playTone(520, 0.1, 'sine', 0.06);
+        return;
+      }
+      gameState.seals[sealIndex] = true;
+      screenMat.emissive.setHex(0x1aff66);
+      beaconMat.emissive.setHex(0x28ff78);
+      audio.playSwitchClick(true);
+      audio.playChangiChime(false, false);
+      updateFIDSCanvases(gameState.elapsedSec, pierAnomalyState.activeAnomaly === 6);
+      updateMediaScreen(gameState.elapsedSec);
+      updateA21SealLamps();
+      persistSave();
+      const openCount = gameState.seals.filter(Boolean).length;
+      showToast(`LOCKDOWN SEAL 0${sealIndex + 1} RELEASED (${openCount}/3). Check terminal displays.`);
+    }
+  });
+}
+
+// Helper for Locked Glass Sliding Exit Door (resists escape!)
+function addLockedExitDoor(parent, x, y, z, rotY, labelText, reasonText) {
+  const grp = new THREE.Group();
+  grp.position.set(x, y, z);
+  grp.rotation.y = rotY;
+  parent.add(grp);
+
+  const leftLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.7, 0.08), MAT.glassRail);
+  leftLeaf.position.set(-0.78, 1.35, 0);
+  const rightLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.7, 0.08), MAT.glassRail);
+  rightLeaf.position.set(0.78, 1.35, 0);
+  grp.add(leftLeaf, rightLeaf);
+
+  // Frame + sensor header
+  addBox(grp, 0, 2.82, 0, 3.3, 0.26, 0.22, MAT.darkSteel);
+  const ledMat = new THREE.MeshStandardMaterial({ color: 0x33ff66, emissive: 0xff2222, emissiveIntensity: 1.8 });
+  const led = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.07, 0.25), ledMat);
+  led.position.set(0, 2.82, 0.02);
+  grp.add(led);
+
+  let shudder = 0;
+  animatedObjects.push((t, dt) => {
+    if (shudder > 0) {
+      shudder = Math.max(0, shudder - dt * 2.5);
+      const off = Math.sin(shudder * 24) * 0.09 * shudder;
+      leftLeaf.position.x = -0.78 - Math.abs(off);
+      rightLeaf.position.x = 0.78 + Math.abs(off);
+    } else {
+      leftLeaf.position.x = -0.78;
+      rightLeaf.position.x = 0.78;
+    }
+  });
+
+  interactables.push({
+    id: `door_${x}_${y}_${z}`,
+    x, y: y + 1.3, z,
+    radius: 3.4,
+    label: () => labelText,
+    onInteract: () => {
+      shudder = 1.0;
+      audio.playDoorLock();
+      showToast(reasonText);
+    }
+  });
+}
+
+/* ============================================================================
+   6. BUILD TERMINAL 3 ARCHITECTURAL SHELL (SOM + CPG ROOF, 919 BUTTERFLY LOUVERS)
+   ============================================================================ */
+function buildRoofAndColumns() {
+  const root = ZONES.L2_CHECKIN; // Main soaring roof visible from L1, L2, L3, L4
+  const ROOF_Y = 24.8;
+
+  // Massive cantilevered roof deck (X: -66 Airside 10m overhang to +70 Landside 18m overhang, Z: -120..+120)
+  addBox(root, 2, ROOF_Y + 0.6, 0, 136, 0.5, 240, MAT.darkSteel);
+
+  // Instanced Warren Steel Roof Trusses (spanning East-West every 18 m)
+  const trussCount = 14;
+  const trussGeo = new THREE.BoxGeometry(132, 1.35, 0.45);
+  const trussInst = new THREE.InstancedMesh(trussGeo, MAT.steelBrushed, trussCount);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < trussCount; i++) {
+    dummy.position.set(2, ROOF_Y - 0.5, -117 + i * 18);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    trussInst.setMatrixAt(i, dummy.matrix);
+  }
+  root.add(trussInst);
+
+  // Iconic SOM "Butterfly-Wing" Perforated Aluminum Skylight Louvers (Instanced grid across roof!)
+  const colsX = 11, colsZ = 22;
+  const totalLouvers = colsX * colsZ * 2;
+  const wingGeo = new THREE.BoxGeometry(3.6, 0.08, 6.2);
+  const louverInst = new THREE.InstancedMesh(wingGeo, MAT.perfAluminum, totalLouvers);
+  let idx = 0;
+  for (let ix = 0; ix < colsX; ix++) {
+    for (let iz = 0; iz < colsZ; iz++) {
+      const lx = -50 + ix * 10.2;
+      const lz = -108 + iz * 10.2;
+      // Left butterfly wing
+      dummy.position.set(lx - 1.75, ROOF_Y - 1.35, lz);
+      dummy.rotation.set(0, 0, 0.24);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      louverInst.setMatrixAt(idx++, dummy.matrix);
+      // Right butterfly wing
+      dummy.position.set(lx + 1.75, ROOF_Y - 1.35, lz);
+      dummy.rotation.set(0, 0, -0.24);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      louverInst.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+  root.add(louverInst);
+
+  // Continuous Recessed Architectural LED Light Strips beneath roof bays (gives crisp 03:00 AM specular glow!)
+  const stripGeo = new THREE.BoxGeometry(0.32, 0.14, 14);
+  const stripInst = new THREE.InstancedMesh(stripGeo, MAT.emissiveCool, 6 * 13);
+  let si = 0;
+  const xs = [-48, -28, -12, 14, 30, 46];
+  for (const sx of xs) {
+    for (let iz = 0; iz < 13; iz++) {
+      dummy.position.set(sx, ROOF_Y - 1.65, -108 + iz * 18);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      stripInst.setMatrixAt(si++, dummy.matrix);
+    }
+  }
+  root.add(stripInst);
+
+  // Monumental Structural Steel Cylindrical Columns (L1 Y=0 to Roof Y=24.8 on 18m bays)
+  const colPositions = [];
+  for (const cx of [-55, -24, 12, 49]) {
+    for (let cz = -108; cz <= 108; cz += 18) {
+      // Leave clear paths at immigration bridges & escalators
+      if (cx === 12 && (Math.abs(cz + 36) < 8 || Math.abs(cz - 36) < 8)) continue;
+      colPositions.push([cx, cz]);
+    }
+  }
+  const colGeo = new THREE.CylinderGeometry(0.55, 0.55, 24.8, 12);
+  const colInst = new THREE.InstancedMesh(colGeo, MAT.warmWall, colPositions.length);
+  colPositions.forEach(([cx, cz], i) => {
+    dummy.position.set(cx, 12.4, cz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    colInst.setMatrixAt(i, dummy.matrix);
+    colliders.push({ minX: cx - 0.62, maxX: cx + 0.62, minY: 0, maxY: 25, minZ: cz - 0.62, maxZ: cz + 0.62 });
+  });
+  root.add(colInst);
+
+  // Full-Height Structural Glass Curtain Walls — East Landside (X=+52) & West Airside (X=-58)
+  const eastGlass = new THREE.Mesh(new THREE.PlaneGeometry(230, 24.8), MAT.glassCurtain);
+  eastGlass.position.set(52, 12.4, 0);
+  eastGlass.rotation.y = -Math.PI * 0.5;
+  root.add(eastGlass);
+
+  const westGlass = new THREE.Mesh(new THREE.PlaneGeometry(230, 24.8), MAT.glassCurtain);
+  westGlass.position.set(-58, 12.4, 0);
+  westGlass.rotation.y = Math.PI * 0.5;
+  ZONES.L2_TRANSIT.add(westGlass);
+
+  // Instanced Curtain Wall Steel Mullions (East & West)
+  const mulGeo = new THREE.BoxGeometry(0.18, 24.8, 0.18);
+  const mulInst = new THREE.InstancedMesh(mulGeo, MAT.darkSteel, 78);
+  let mi = 0;
+  for (let z = -114; z <= 114; z += 6) {
+    dummy.position.set(52, 12.4, z);
+    dummy.updateMatrix();
+    mulInst.setMatrixAt(mi++, dummy.matrix);
+    if (mi < 78) {
+      dummy.position.set(-58, 12.4, z);
+      dummy.updateMatrix();
+      mulInst.setMatrixAt(mi++, dummy.matrix);
+    }
+  }
+  root.add(mulInst);
+
+  // Solid boundary colliders for East Landside Curtain Wall (leaving Jewel Link Bridge opening Z: 68..80 at L2!)
+  colliders.push({ minX: 51.8, maxX: 52.6, minY: 0, maxY: 25, minZ: -116, maxZ: 68 });
+  colliders.push({ minX: 51.8, maxX: 52.6, minY: 0, maxY: 25, minZ: 80, maxZ: 116 });
+  colliders.push({ minX: 51.8, maxX: 52.6, minY: 0, maxY: 5.8, minZ: 68, maxZ: 80 }); // Solid on L1 below link bridge
+  colliders.push({ minX: 51.8, maxX: 52.6, minY: 10.5, maxY: 25, minZ: 68, maxZ: 80 });
+
+  // West Airside Curtain Wall collider across main terminal block
+  colliders.push({ minX: -58.6, maxX: -57.8, minY: 0, maxY: 25, minZ: -116, maxZ: 116 });
+
+  // North & South End Walls of Main Block (leaving Pier B & Pier A full 24m openings at X: -58..-34!)
+  addBox(root, 9, 12.4, -115.5, 86, 24.8, 0.8, MAT.warmWall, true);
+  addBox(root, 9, 12.4, 115.5, 86, 24.8, 0.8, MAT.warmWall, true);
+  // Above pier openings (Y: 13..25)
+  addBox(root, -46, 19, -115.5, 24, 12, 0.8, MAT.warmWall);
+  addBox(root, -46, 19, 115.5, 24, 12, 0.8, MAT.warmWall);
+}
+
+/* ============================================================================
+   7. LEVEL 2 EAST: DEPARTURE CHECK-IN HALL (ROWS 1-11, DAISY, JEWEL LINK BRIDGE)
+   ============================================================================ */
+function buildLevel2CheckIn() {
+  const g = ZONES.L2_CHECKIN;
+  const Y = 6.0;
+
+  // Main Check-in Hall Slabs (polished granite/terrazzo with clean cutouts for L2->L1 escalators)
+  addFloorSlab(g, 8, 42, -115, 115, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addFloorSlab(g, 42, 52, -115, -62, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addFloorSlab(g, 42, 52, -46, 38, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addFloorSlab(g, 42, 52, 54, 115, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+
+  // North & South End Atrium Walkways + North & South Departure Immigration Bridges
+  addFloorSlab(g, -8, 8, -115, -96, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addFloorSlab(g, -8, 8, 96, 115, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addFloorSlab(g, -8, 8, -46, -34, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN'); // North Immigration
+  addFloorSlab(g, -8, 8, 34, 46, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');   // South Immigration
+
+  // Glass Balustrades overlooking the L1 Baggage Claim Atrium Void & 20m Green Wall!
+  addGlassBalustrade(g, 8, -96, 8, -46, Y);
+  addGlassBalustrade(g, 8, -34, 8, 34, Y);
+  addGlassBalustrade(g, 8, 46, 8, 96, Y);
+  // Balustrades framing Immigration Bridges
+  addGlassBalustrade(g, -8, -46, 8, -46, Y);
+  addGlassBalustrade(g, -8, -34, 8, -34, Y);
+  addGlassBalustrade(g, -8, 34, 8, 34, Y);
+  addGlassBalustrade(g, -8, 46, 8, 46, Y);
+  // Balustrades around L2->L1 Escalator Cutouts
+  addGlassBalustrade(g, 42, -62, 42, -46, Y);
+  addGlassBalustrade(g, 48, -62, 48, -46, Y);
+  addGlassBalustrade(g, 42, -46, 48, -46, Y);
+  addGlassBalustrade(g, 42, 38, 42, 54, Y);
+  addGlassBalustrade(g, 48, 38, 48, 54, Y);
+  addGlassBalustrade(g, 42, 54, 48, 54, Y);
+
+  // 11 Full-Scale Changi Check-In Islands (ROW 1 through ROW 11!)
+  for (let row = 1; row <= 11; row++) {
+    const rz = -90 + (row - 1) * 18;
+    // Island plinth + double-sided desks
+    addBox(g, 26, Y + 0.55, rz, 14, 1.1, 3.8, MAT.espressoTrim, true);
+    addBox(g, 26, Y + 1.12, rz, 14.2, 0.08, 4.0, MAT.terrazzo);
+    // Dark luggage belt spine + glass check-in divider
+    addBox(g, 26, Y + 1.45, rz, 13.4, 0.7, 0.45, MAT.darkSteel);
+    // Glowing Check-in Row Monolith Totem facing East entrance
+    addBox(g, 33.6, Y + 2.4, rz, 0.8, 4.8, 1.6, MAT.espressoTrim, true);
+    addChangiSign(g, 34.05, Y + 3.65, rz, 1.5, 0.85, `ROW ${row}`, row <= 4 ? 'SINGAPORE AIRLINES' : 'CHECK-IN', {
+      rotY: Math.PI * 0.5, fontSize: 48, subSize: 18, w: 256, h: 140
+    });
+    // Overhead FIDS screen bank above every odd row
+    if (row % 2 === 1) {
+      const f = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.45, 3.2), MAT.fidsMain);
+      f.position.set(26, Y + 3.8, rz);
+      g.add(f);
+      addBox(g, 26, Y + 2.6, rz, 0.25, 1.8, 0.25, MAT.darkSteel);
+    }
+    // Self-check-in kiosks
+    for (let k = -1; k <= 1; k += 2) {
+      addBox(g, 38.5, Y + 0.85, rz + k * 2.2, 0.65, 1.7, 0.65, MAT.darkSteel, true);
+      addBox(g, 38.85, Y + 1.25, rz + k * 2.2, 0.05, 0.52, 0.42, MAT.emissiveBlue);
+    }
+    // Pooled ambient light above check-in bays
+    if (row % 2 === 0) {
+      registerLightAnchor(28, Y + 9.5, rz, 0xdfe9ff, 1.7, 34, 'L2_CHECKIN', row === 6 ? 0.35 : 0);
+    }
+  }
+
+  // Interactive Charging Station Pillar near Row 6 (Recharges Flashlight to 100%!)
+  addBox(g, 14, Y + 1.1, 4, 0.85, 2.2, 0.85, MAT.espressoTrim, true);
+  addBox(g, 14, Y + 1.3, 4.45, 0.55, 0.4, 0.05, MAT.emissiveGreen);
+  addChangiSign(g, 14, Y + 2.5, 4, 1.6, 0.42, 'CHARGING POINT', 'FREE POWER', { fontSize: 30, subSize: 20, w: 384, h: 108 });
+  interactables.push({
+    id: 'charge_checkin', x: 14, y: Y + 1.2, z: 4, radius: 3.0,
+    label: () => 'RECHARGE FLASHLIGHT',
+    onInteract: () => {
+      gameState.battery = 1.0;
+      audio.playSwitchClick(true);
+      showToast('Flashlight battery recharged to 100%.');
+      persistSave();
+    }
+  });
+
+  // Christian Moeller's Iconic 13m Kinetic "Daisy" Sculpture (Red & White Propeller-Flower!)
+  const daisyBase = new THREE.Group();
+  daisyBase.position.set(44, Y, -10);
+  g.add(daisyBase);
+  addBox(daisyBase, 0, 0.35, 0, 3.6, 0.7, 3.6, MAT.darkGranite, true);
+  const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.48, 8.8, 12), MAT.steelBrushed);
+  stalk.position.y = 4.6;
+  daisyBase.add(stalk);
+  const daisyHead = new THREE.Group();
+  daisyHead.position.y = 9.2;
+  daisyBase.add(daisyHead);
+  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 12), MAT.whiteGloss);
+  daisyHead.add(hub);
+  for (let p = 0; p < 12; p++) {
+    const petal = new THREE.Mesh(new THREE.BoxGeometry(0.65, 3.4, 0.12), p % 2 === 0 ? MAT.redGloss : MAT.whiteGloss);
+    const a = (p / 12) * Math.PI * 2;
+    petal.position.set(Math.cos(a) * 2.1, Math.sin(a) * 2.1, 0.25);
+    petal.rotation.z = a - Math.PI * 0.5;
+    petal.rotation.y = 0.22;
+    daisyHead.add(petal);
+  }
+  animatedObjects.push((t, dt) => {
+    daisyHead.rotation.z += dt * 0.22;
+    // Gently tracks player yaw when nearby (uncanny interactive motion sensor!)
+    const dx = playerPos.x - 44, dz = playerPos.z + 10;
+    const targetRot = Math.atan2(dx, dz);
+    daisyHead.rotation.y += (targetRot - daisyHead.rotation.y) * Math.min(1, dt * 1.4);
+  });
+  registerLightAnchor(44, Y + 10, -10, 0xffe4d0, 1.5, 28, 'L2_CHECKIN');
+
+  // Automated Biometric Departure Immigration E-Gates (North Z=-40 & South Z=+40)
+  [-40, 40].forEach((iz, idx) => {
+    addChangiSign(g, 8.2, Y + 4.4, iz, 7.6, 1.1, 'DEPARTURE IMMIGRATION', 'ALL GATES A1-A21  |  B1-B8', {
+      rotY: Math.PI * 0.5, arrow: '↑', fontSize: 38, subSize: 22
+    });
+    for (let lane = -4; lane <= 4; lane += 2.6) {
+      // Sleek e-gate dividers (leaving wide 2.0m walkable passageways!)
+      addBox(g, 0, Y + 0.6, iz + lane, 2.8, 1.2, 0.35, MAT.steelBrushed, true);
+      addBox(g, 1.42, Y + 0.95, iz + lane, 0.08, 0.28, 0.25, MAT.emissiveGreen);
+    }
+    registerLightAnchor(0, Y + 5.0, iz, 0xd8ecff, 1.5, 24, 'L2_CHECKIN');
+  });
+
+  // Locked East Kerbside Departure Sliding Doors (facing Airport Boulevard & Control Tower)
+  [-60, -20, 20, 60].forEach((dz, i) => {
+    addLockedExitDoor(g, 51.7, Y, dz, -Math.PI * 0.5, `EXIT DOOR ${i + 1} (KERBSIDE)`,
+      'DOOR SEALED — DEPARTURE KERBSIDE LOCKED UNTIL 05:30 AM.');
+  });
+
+  // JEWEL LINK BRIDGE (Level 2 South-East near Row 11, X: +52 -> +104, Z: +68..+80)
+  addFloorSlab(g, 52, 102, 68, 80, Y, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addBox(g, 77, Y + 4.4, 74, 50, 0.4, 12.6, MAT.perfAluminum); // Bridge ceiling
+  // Floor-to-ceiling panoramic bridge windows looking North toward Jewel & Control Tower and South along Airport Blvd!
+  const brGlassN = new THREE.Mesh(new THREE.PlaneGeometry(50, 4.2), MAT.glassCurtain);
+  brGlassN.position.set(77, Y + 2.1, 68);
+  g.add(brGlassN);
+  const brGlassS = new THREE.Mesh(new THREE.PlaneGeometry(50, 4.2), MAT.glassCurtain);
+  brGlassS.position.set(77, Y + 2.1, 80);
+  brGlassS.rotation.y = Math.PI;
+  g.add(brGlassS);
+  colliders.push({ minX: 52, maxX: 102, minY: Y, maxY: Y + 4.5, minZ: 67.6, maxZ: 68.2 });
+  colliders.push({ minX: 52, maxX: 102, minY: Y, maxY: Y + 4.5, minZ: 79.8, maxZ: 80.4 });
+  // Bridge interior glowing overhead ribs
+  for (let bx = 58; bx <= 98; bx += 8) {
+    addBox(g, bx, Y + 4.15, 74, 0.35, 0.14, 10.5, MAT.emissiveWarm);
+  }
+  addChangiSign(g, 53.5, Y + 3.6, 74, 5.2, 0.9, 'JEWEL CHANGI AIRPORT', 'LINK BRIDGE — 3 MIN WALK', {
+    rotY: -Math.PI * 0.5, arrow: '→', fontSize: 34, subSize: 22
+  });
+  // Emergency Fire Shutter Bulkhead sealing Jewel Link Bridge at X = +100
+  addBox(g, 100.5, Y + 2.1, 74, 0.5, 4.2, 12, MAT.shutter, true);
+  addLockedExitDoor(g, 99.8, Y, 74, -Math.PI * 0.5, 'JEWEL LINK SHUTTER',
+    'EMERGENCY BULKHEAD LOCKED — JEWEL ACCESS SUSPENDED.');
+  registerLightAnchor(76, Y + 3.8, 74, 0xffe8c4, 1.3, 30, 'L2_CHECKIN');
+
+  // Public Escalators: L2 Check-in (Y=+6.0) <-> L1 Arrival Hall (Y=0.0)
+  addEscalator(ZONES.L1_MAIN, 42.2, 47.8, -62, -46, 6.0, 0.0, 'L1_MAIN');
+  addEscalator(ZONES.L1_MAIN, 42.2, 47.8, 38, 54, 6.0, 0.0, 'L1_MAIN');
+  addChangiSign(g, 45, Y + 3.4, -64, 4.2, 0.8, 'ARRIVAL HALL & B2 MRT', 'LEVEL 1  |  BASEMENT 2', { arrow: '↓', fontSize: 30, subSize: 20 });
+  addChangiSign(g, 45, Y + 3.4, 36, 4.2, 0.8, 'ARRIVAL HALL & SLIDE@T3', 'LEVEL 1  |  BASEMENT 2', { arrow: '↓', fontSize: 30, subSize: 20 });
+
+  // Double-Flight Express Escalator Tower: L2 Check-in South (Y=+6.0) -> L4 South Viewing Mall (Y=+17.5)!
+  addEscalator(g, 42.2, 47.8, 74, 90, 6.0, 11.75, 'L2_CHECKIN');
+  addFloorSlab(g, 34, 48, 90, 98, 11.75, MAT.terrazzo, 'terrazzo', 'L2_CHECKIN');
+  addGlassBalustrade(g, 34, 98, 48, 98, 11.75);
+  addGlassBalustrade(g, 48, 90, 48, 98, 11.75);
+  addGlassBalustrade(g, 34, 90, 34, 98, 11.75);
+  addEscalator(g, 34.2, 39.8, 74, 90, 17.5, 11.75, 'L4_VIEWING');
+  addChangiSign(g, 45, Y + 3.4, 72.5, 4.6, 0.85, 'VIEWING MALL — LEVEL 4', 'LIFT LOBBY 17  |  OBSERVATION', { arrow: '↑', fontSize: 30, subSize: 20 });
+}
+
+/* ============================================================================
+   8. LEVEL 1: ARRIVAL HALL, BAGGAGE CLAIM BELTS 41-48, 20M GREEN WALL & SLIDE@T3
+   ============================================================================ */
+function buildLevel1ArrivalAndBaggage() {
+  const g = ZONES.L1_MAIN;
+  const Y = 0.0;
+
+  // L1 Public Arrival Hall (East, X: +12..+52) with clean cutouts for L1->B2 escalators (X: +32..+38)
+  addFloorSlab(g, 12, 32, -104, 104, Y, MAT.terrazzo, 'terrazzo', 'L1_MAIN');
+  addFloorSlab(g, 38, 52, -104, 104, Y, MAT.terrazzo, 'terrazzo', 'L1_MAIN');
+  addFloorSlab(g, 32, 38, -104, -34, Y, MAT.terrazzo, 'terrazzo', 'L1_MAIN');
+  addFloorSlab(g, 32, 38, -14, 14, Y, MAT.terrazzo, 'terrazzo', 'L1_MAIN');
+  addFloorSlab(g, 32, 38, 34, 104, Y, MAT.terrazzo, 'terrazzo', 'L1_MAIN');
+
+  // L1 Baggage Reclaim Hall (West, X: -48..+12)
+  addFloorSlab(g, -48, 12, -104, 104, Y, MAT.terrazzo, 'terrazzo', 'L1_MAIN');
+
+  // Dividing Glass Customs Wall between Baggage Hall (X=+12) & Public Arrival Hall (open portals at Z=-28 & Z=+28)
+  addBox(g, 12, 2.8, -68, 0.25, 5.6, 72, MAT.glassCurtain, true);
+  addBox(g, 12, 2.8, 0, 0.25, 5.6, 48, MAT.glassCurtain, true);
+  addBox(g, 12, 2.8, 68, 0.25, 5.6, 72, MAT.glassCurtain, true);
+  [-28, 28].forEach(cz => {
+    addChangiSign(g, 12.2, 4.1, cz, 5.4, 0.85, 'ARRIVAL CUSTOMS / EXIT', 'TO PUBLIC ARRIVAL HALL & B2 MRT', {
+      rotY: Math.PI * 0.5, fontSize: 32, subSize: 20
+    });
+  });
+
+  // ICONIC 20M TALL × 180M LONG TERMINAL 3 "GREEN WALL" + 4 CASCADING WATERFALLS!
+  // Mounted along X = -8.2 rising vertically from Y = 0.0 up to Y = +20.0 right across the atrium void!
+  const gwMat = MAT.greenWall.clone();
+  gwMat.map = greenWallTex.clone();
+  gwMat.map.needsUpdate = true;
+  gwMat.map.repeat.set(22, 4);
+  // Split around North/South Immigration bridges (Z=-40, Z=+40) at L2 height, continuous below & above!
+  addBox(g, -8.2, 10.0, 0, 0.65, 20.0, 66, gwMat);
+  addBox(g, -8.2, 10.0, -72, 0.65, 20.0, 50, gwMat);
+  addBox(g, -8.2, 10.0, 72, 0.65, 20.0, 50, gwMat);
+
+  // 4 Illuminated Cascading Laminated-Glass Waterfall Sheets along the Green Wall
+  const wfMat = MAT.waterfall;
+  [-60, -20, 20, 60].forEach(wz => {
+    const wf = new THREE.Mesh(new THREE.BoxGeometry(0.25, 19.2, 4.4), wfMat);
+    wf.position.set(-7.6, 9.6, wz);
+    g.add(wf);
+    // Dark granite water catch basin on L1
+    addBox(g, -6.5, 0.35, wz, 2.4, 0.7, 5.2, MAT.darkGranite, true);
+    addBox(g, -6.5, 0.72, wz, 2.0, 0.05, 4.8, MAT.emissiveBlue);
+    registerLightAnchor(-4.5, 4.5, wz, 0x8ad8ff, 1.35, 26, 'L1_MAIN');
+  });
+  animatedObjects.push((t, dt) => {
+    waterfallTex.offset.y += dt * 0.42;
+  });
+
+  // 8 Full-Scale Oval Baggage Claim Carousels (BELTS 41 to 48)
+  let belt44Suitcase = null;
+  for (let i = 0; i < 8; i++) {
+    const num = 41 + i;
+    const bz = -70 + i * 20;
+    const bx = -26;
+    // Steel carousel oval body + sloped black rubber belt
+    addBox(g, bx, 0.38, bz, 16, 0.76, 4.4, MAT.steelBrushed, true);
+    addBox(g, bx, 0.80, bz, 15.2, 0.14, 3.8, MAT.rubberBlack);
+    addBox(g, bx, 1.05, bz, 10.5, 0.5, 1.4, MAT.espressoTrim);
+    addChangiSign(g, bx, 3.4, bz, 3.4, 0.78, `BELT ${num}`, num === 44 ? 'FLIGHT SQ 000 — CLAIM' : 'NO ACTIVE FLIGHT', {
+      fontSize: 40, subSize: 18, w: 384, h: 112, hangHeight: 2.2
+    });
+
+    if (num === 44) {
+      // Revolving lone black unattended suitcase on Belt 44!
+      belt44Suitcase = new THREE.Group();
+      belt44Suitcase.position.set(bx, 1.12, bz + 1.4);
+      g.add(belt44Suitcase);
+      addBox(belt44Suitcase, 0, 0, 0, 0.72, 0.48, 0.32, MAT.rubberBlack);
+      addBox(belt44Suitcase, 0, 0.28, 0, 0.22, 0.08, 0.08, MAT.steelBrushed);
+      // Glowing bright Changi yellow baggage tag!
+      addBox(belt44Suitcase, 0.38, 0.08, 0.12, 0.18, 0.12, 0.04, MAT.emissiveYellow);
+      registerLightAnchor(bx, 4.2, bz, 0xffe7b3, 1.9, 24, 'L1_MAIN', 0.45);
+
+      interactables.push({
+        id: 'belt44_suitcase', x: bx, y: 1.2, z: bz, radius: 9.2,
+        label: () => 'INSPECT BELT 44 SUITCASE TAG',
+        onInteract: () => {
+          gameState.belt44Inspected = true;
+          audio.playSwitchClick(true);
+          persistSave();
+          showToast('TAG: "SQ 000 // GATE A21 — OVERRIDE SEALS: B2 MRT, L3 CINEMA, L4 VIEWING. WATCH PIER A FOR ANOMALIES."', 6500);
+        }
+      });
+    }
+  }
+  animatedObjects.push((t) => {
+    if (!belt44Suitcase) return;
+    const ang = t * 0.48;
+    belt44Suitcase.position.x = -26 + Math.cos(ang) * 6.4;
+    belt44Suitcase.position.z = -10 + Math.sin(ang) * 1.45;
+    belt44Suitcase.rotation.y = -ang;
+  });
+
+  // Kumari Nahappan's "Saga Seeds" (Glossy Giant Crimson Bronze Seeds at L1 West Approach)
+  [-3.2, 0, 3.0].forEach((oz, k) => {
+    const seed = new THREE.Mesh(new THREE.SphereGeometry(1.15 - k * 0.15, 16, 12), MAT.redGloss);
+    seed.scale.set(1.3, 0.72, 1.0);
+    seed.position.set(-43, 0.75, oz);
+    seed.rotation.y = k * 0.8;
+    g.add(seed);
+  });
+
+  // L1 Public Arrival Hall Amenities: Meet & Greet Railings, Ground Transport Counters, Locked Kerbside Doors
+  addBox(g, 24, 0.6, -54, 1.4, 1.2, 18, MAT.espressoTrim, true);
+  addBox(g, 24, 0.6, 54, 1.4, 1.2, 18, MAT.espressoTrim, true);
+  addChangiSign(g, 24, 3.2, -54, 4.5, 0.72, 'GROUND TRANSPORT / TAXI', 'CLOSED — 03:00 AM', { rotY: Math.PI * 0.5, fontSize: 28, subSize: 18 });
+  [-40, 0, 40].forEach((dz, i) => {
+    addLockedExitDoor(g, 51.7, Y, dz, -Math.PI * 0.5, `ARRIVAL EXIT ${i + 1} (TAXI STAND)`,
+      'AUTOMATIC SLIDING DOORS LOCKED — NO GROUND TRANSPORT AVAILABLE.');
+  });
+
+  // ICONIC "THE SLIDE@T3" — 12m Helical Brushed Stainless Steel Slide Tube (L1 Y=0 -> B2 Y=-8.5!)
+  const slidePts = [];
+  for (let i = 0; i <= 28; i++) {
+    const f = i / 28;
+    const a = f * Math.PI * 2.6;
+    const r = 2.45;
+    slidePts.push(new THREE.Vector3(44 + Math.cos(a) * r, 0.7 - f * 8.9, 62 + Math.sin(a) * r));
+  }
+  const slideCurve = new THREE.CatmullRomCurve3(slidePts);
+  const slideTube = new THREE.Mesh(new THREE.TubeGeometry(slideCurve, 44, 0.72, 10, false), MAT.steelBrushed);
+  g.add(slideTube);
+  addBox(g, 44, 1.1, 62, 1.8, 2.2, 1.8, MAT.espressoTrim, true);
+  addChangiSign(g, 44, 3.2, 62, 3.6, 0.75, 'THE SLIDE @ T3', '12M DROP TO BASEMENT 2', { fontSize: 32, subSize: 20 });
+  interactables.push({
+    id: 'slide_t3', x: 44, y: 1.0, z: 62, radius: 3.6,
+    label: () => 'RIDE THE SLIDE@T3 TO B2',
+    onInteract: () => {
+      audio.playTone(320, 0.7, 'sine', 0.14);
+      setTimeout(() => audio.playTone(180, 0.45, 'triangle', 0.12), 250);
+      playerPos.set(44, -8.5, 65.5);
+      showToast('Descended The Slide@T3 into Basement 2.');
+    }
+  });
+
+  // L1 <-> B2 Escalator Banks (North Z:-34..-14 & South Z:+14..+34 at X: +32..+38)
+  addGlassBalustrade(g, 32, -34, 32, -14, Y);
+  addGlassBalustrade(g, 38, -34, 38, -14, Y);
+  addGlassBalustrade(g, 32, -14, 38, -14, Y);
+  addGlassBalustrade(g, 32, 14, 32, 34, Y);
+  addGlassBalustrade(g, 38, 14, 38, 34, Y);
+  addGlassBalustrade(g, 32, 14, 38, 14, Y);
+
+  addEscalator(ZONES.B2_MALL, 32.2, 37.8, -34, -14, 0.0, -8.5, 'B2_MALL');
+  addEscalator(ZONES.B2_MALL, 32.2, 37.8, 14, 34, -8.5, 0.0, 'B2_MALL');
+  addChangiSign(g, 35, 3.2, -35.5, 4.4, 0.8, 'BASEMENT 2 — MRT & ST3PS', 'CHANGI AIRPORT STATION (CG2)', { arrow: '↓', fontSize: 28, subSize: 18 });
+  addChangiSign(g, 35, 3.2, 35.5, 4.4, 0.8, 'BASEMENT 2 — KOPITIAM & MRT', 'FOOD COURT & ST3PS', { arrow: '↓', fontSize: 28, subSize: 18 });
+
+  // Arrival Transfer Escalators: L1 Baggage Hall (Y=0) <-> L2 Airside Transit (Y=+6.0)
+  addEscalator(g, -35.8, -30.2, -64, -48, 6.0, 0.0, 'L1_MAIN');
+  addEscalator(g, -35.8, -30.2, 48, 64, 0.0, 6.0, 'L1_MAIN');
+  addChangiSign(g, -33, 3.2, -46.5, 4.2, 0.8, 'TRANSFER TO DEPARTURES', 'LEVEL 2 TRANSIT HALL', { arrow: '↑', fontSize: 28, subSize: 18 });
+  addChangiSign(g, -33, 3.2, 46.5, 4.2, 0.8, 'TRANSFER TO DEPARTURES', 'LEVEL 2 TRANSIT HALL', { arrow: '↑', fontSize: 28, subSize: 18 });
+
+  // L1 Lighting Pool Anchors
+  [-65, -25, 15, 55].forEach(z => {
+    registerLightAnchor(24, 4.8, z, 0xfff0d6, 1.45, 28, 'L1_MAIN');
+    registerLightAnchor(-26, 5.2, z, 0xd8e8ff, 1.4, 30, 'L1_MAIN');
+  });
+}
+
+/* ============================================================================
+   9. BASEMENT 2: ST3PS AMPHITHEATRE, SHUTTERED KOPITIAM & CHANGI MRT (CG2)
+   ============================================================================ */
+function buildBasement2() {
+  const g = ZONES.B2_MALL;
+  const Y = -8.5;
+  const CEIL_Y = -4.0;
+
+  // Main Basement 2 Public Concourse (X: +10..+52, Z: -86..+86)
+  addFloorSlab(g, 10, 52, -86, 86, Y, MAT.terrazzo, 'terrazzo', 'B2_MALL');
+  // Ceiling slab (with cutouts around the L1 escalators)
+  addBox(g, 21, CEIL_Y, 0, 22, 0.35, 172, MAT.perfAluminum);
+  addBox(g, 45, CEIL_Y, 0, 14, 0.35, 172, MAT.perfAluminum);
+  addBox(g, 35, CEIL_Y, -60, 6, 0.35, 52, MAT.perfAluminum);
+  addBox(g, 35, CEIL_Y, 0, 6, 0.35, 28, MAT.perfAluminum);
+  addBox(g, 35, CEIL_Y, 60, 6, 0.35, 52, MAT.perfAluminum);
+
+  // Outer Basement Perimeter Walls (leaving East MRT Tunnel opening at Z: -8..+8!)
+  addBox(g, 9.8, Y + 2.3, 0, 0.6, 4.6, 172, MAT.warmWall, true);
+  addBox(g, 31, Y + 2.3, -86.2, 42, 4.6, 0.6, MAT.warmWall, true);
+  addBox(g, 31, Y + 2.3, 86.2, 42, 4.6, 0.6, MAT.warmWall, true);
+  addBox(g, 52.2, Y + 2.3, -47, 0.6, 4.6, 78, MAT.warmWall, true);
+  addBox(g, 52.2, Y + 2.3, 47, 0.6, 4.6, 78, MAT.warmWall, true);
+
+  // ST3PS Amphitheatre & Giant Buzzing 11m LED Screen (Z: -12..+12)
+  const st3psScreen = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 4.2), MAT.mediaScreen);
+  st3psScreen.position.set(10.4, Y + 2.35, 0);
+  st3psScreen.rotation.y = Math.PI * 0.5;
+  g.add(st3psScreen);
+  addBox(g, 10.2, Y + 2.35, 0, 0.2, 4.5, 12.0, MAT.darkSteel);
+  // Terraced wooden ST3PS seating facing the LED screen
+  for (let s = 0; s < 5; s++) {
+    addBox(g, 23 + s * 1.15, Y + 0.25 + s * 0.28, 0, 1.1, 0.5 + s * 0.56, 14, MAT.woodPanel, true);
+  }
+  registerLightAnchor(16, Y + 3.5, 0, 0x99ccff, 1.8, 28, 'B2_MALL', 0.2);
+
+  // Shuttered Kopitiam Food Court & Retail Strip (North & South wings of B2)
+  [-68, -50, -32, 34, 52, 70].forEach(sz => {
+    addBox(g, 14, Y + 2.0, sz, 7, 4.0, 12, MAT.shutter, true);
+    addBox(g, 48, Y + 2.0, sz, 7, 4.0, 12, MAT.shutter, true);
+    addBox(g, 28, CEIL_Y - 0.15, sz, 0.3, 0.1, 8, MAT.emissiveCool);
+    registerLightAnchor(28, CEIL_Y - 0.6, sz, 0xd8e6ff, 1.35, 24, 'B2_MALL', sz === -50 ? 0.5 : 0);
+  });
+  addChangiSign(g, 18, Y + 3.4, -50, 4.8, 0.78, 'KOPITIAM FOOD COURT', 'CLOSED — OPENS 06:00', { rotY: Math.PI * 0.5, fontSize: 32, subSize: 20 });
+
+  // LONG SUBTERRANEAN MRT TUNNEL -> CHANGI AIRPORT MRT STATION (CG2) (X: +52 -> +126, Z: -8..+8)
+  addFloorSlab(g, 52, 126, -8, 8, Y, MAT.terrazzo, 'terrazzo', 'B2_MALL');
+  addBox(g, 89, CEIL_Y, 0, 74, 0.35, 16.4, MAT.perfAluminum);
+  addBox(g, 89, Y + 2.3, -8.2, 74, 4.6, 0.5, MAT.warmWall, true);
+  addBox(g, 89, Y + 2.3, 8.2, 74, 4.6, 0.5, MAT.warmWall, true);
+  addBox(g, 126.2, Y + 2.3, 0, 0.6, 4.6, 16.4, MAT.darkSteel, true);
+
+  // MRT Tunnel Travellators (East-West X-axis moving walkways with brushed steel handrails)
+  [-2.6, 2.6].forEach((mz, idx) => {
+    const mMat = MAT.travellator.clone();
+    mMat.map = travellatorTex.clone();
+    mMat.map.needsUpdate = true;
+    mMat.map.repeat.set(1, 24);
+    const belt = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.08, 50), mMat);
+    belt.position.set(84, Y + 0.04, mz);
+    belt.rotation.y = Math.PI * 0.5;
+    g.add(belt);
+    [-1.02, 1.02].forEach(oz => {
+      addBox(g, 84, Y + 0.48, mz + oz, 50, 0.96, 0.16, MAT.steelBrushed, true);
+      addBox(g, 84, Y + 0.98, mz + oz, 50, 0.08, 0.2, MAT.rubberBlack);
+    });
+    const dir = idx === 0 ? 1 : -1;
+    animatedObjects.push((t, dt) => { mMat.map.offset.y -= dt * 0.85 * dir; });
+    travellators.push({
+      minX: 59, maxX: 109, minZ: mz - 0.9, maxZ: mz + 0.9,
+      y: Y, dirX: dir, dirZ: 0, speed: 1.5, mat: null, isPierA: false
+    });
+  });
+
+  // Overhead MRT CG2 East-West Line Green Signage & Ceiling Lights
+  addChangiSign(g, 54, Y + 3.45, 0, 5.6, 0.88, 'CG2 CHANGI AIRPORT MRT', 'EAST WEST LINE — STATION CLOSED', {
+    rotY: -Math.PI * 0.5, bg: '#103b22', accent: '#25d366', arrow: '→', fontSize: 30, subSize: 19
+  });
+  for (let mx = 62; mx <= 122; mx += 12) {
+    addBox(g, mx, CEIL_Y - 0.16, 0, 6, 0.1, 0.35, MAT.emissiveCool);
+    registerLightAnchor(mx, CEIL_Y - 0.7, 0, 0xc8e4ff, 1.35, 24, 'B2_MALL', mx === 98 ? 0.6 : 0);
+  }
+
+  // MRT Closed Faregates & Dark Platform Glass Screen Doors at X = +122
+  for (let fg = -6; fg <= 6; fg += 2.0) {
+    addBox(g, 121.5, Y + 0.55, fg, 1.4, 1.1, 0.45, MAT.steelBrushed, true);
+    addBox(g, 120.78, Y + 0.85, fg, 0.06, 0.24, 0.24, MAT.emissiveRed);
+  }
+  addLockedExitDoor(g, 121.0, Y, 0, -Math.PI * 0.5, 'MRT FAREGATES (CG2)',
+    'CHANGI AIRPORT MRT CLOSED — LAST TRAIN DEPARTED 23:18.');
+
+  // LOCKDOWN OVERRIDE SEAL #1 — B2 MRT STATION CONTROL CABINET!
+  addSealTerminal(g, 117.5, Y, -6.6, 0, 0, 'B2 MRT POWER RELAY');
+}
+
+/* ============================================================================
+   10. LEVEL 2 WEST: CENTRAL TRANSIT PIAZZA, GARDENS, SKYTRAIN A & B
+   ============================================================================ */
+function buildLevel2Transit() {
+  const g = ZONES.L2_TRANSIT;
+  const Y = 6.0;
+
+  // Plush Brintons Carpeted Transit Hall Slabs (cut cleanly around L1 Transfer Escalators at X: -36..-30)
+  addFloorSlab(g, -58, -36, -115, 115, Y, MAT.carpetMain, 'carpet', 'L2_TRANSIT');
+  addFloorSlab(g, -30, -8, -115, 115, Y, MAT.carpetMain, 'carpet', 'L2_TRANSIT');
+  addFloorSlab(g, -36, -30, -115, -64, Y, MAT.carpetMain, 'carpet', 'L2_TRANSIT');
+  addFloorSlab(g, -36, -30, -48, 48, Y, MAT.carpetMain, 'carpet', 'L2_TRANSIT');
+  addFloorSlab(g, -36, -30, 64, 115, Y, MAT.carpetMain, 'carpet', 'L2_TRANSIT');
+
+  // Guardrails framing the L1 Transfer Escalator cutouts
+  [-64, 48].forEach((zs, i) => {
+    addGlassBalustrade(g, -36, zs, -36, zs + 16, Y);
+    addGlassBalustrade(g, -30, zs, -30, zs + 16, Y);
+    addGlassBalustrade(g, -36, i === 0 ? -48 : 48, -30, i === 0 ? -48 : 48, Y);
+  });
+
+  // Central Monolithic 4-Sided Live FIDS Tower (X = -28, Z = 0)
+  addBox(g, -28, Y + 2.8, 0, 3.2, 5.6, 3.2, MAT.espressoTrim, true);
+  [
+    [0, 1.64, 0], [0, -1.64, Math.PI], [1.64, 0, Math.PI * 0.5], [-1.64, 0, -Math.PI * 0.5]
+  ].forEach(([ox, oz, ry]) => {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.85, 1.5), MAT.fidsMain);
+    f.position.set(-28 + ox, Y + 3.25, oz);
+    f.rotation.y = ry;
+    g.add(f);
+  });
+  registerLightAnchor(-28, Y + 6.5, 0, 0xd8e8ff, 1.75, 32, 'L2_TRANSIT');
+
+  // Luxury Duplex Duty-Free Storefronts along East Side of Transit Piazza (X = -11)
+  [-24, 0, 24].forEach((dz, i) => {
+    addBox(g, -11.5, Y + 2.8, dz, 4.8, 5.6, 14, MAT.espressoTrim, true);
+    addBox(g, -14.0, Y + 2.4, dz, 0.12, 4.2, 12.2, MAT.shutter);
+    const title = ['SHILLA DUTY FREE', 'LOTTE LIQUOR & TOBACCO', 'LUXURY BOUTIQUES'][i];
+    addChangiSign(g, -14.1, Y + 4.9, dz, 7.6, 0.85, title, 'CLOSED — 03:00 AM', { rotY: -Math.PI * 0.5, fontSize: 32, subSize: 18 });
+  });
+
+  // CRYSTAL GARDEN (Glowing Art-Glass Dandelion Sculptures at X = -44, Z = -18)
+  addBox(g, -44, Y + 0.35, -18, 9.5, 0.7, 9.5, MAT.darkGranite, true);
+  for (let d = 0; d < 9; d++) {
+    const dx = -44 + ((d % 3) - 1) * 2.6;
+    const dz = -18 + (Math.floor(d / 3) - 1) * 2.6;
+    const h = 1.6 + (d % 3) * 0.75;
+    addBox(g, dx, Y + 0.7 + h * 0.5, dz, 0.08, h, 0.08, MAT.steelBrushed);
+    const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), MAT.emissiveWarm);
+    orb.position.set(dx, Y + 0.7 + h, dz);
+    g.add(orb);
+  }
+  registerLightAnchor(-44, Y + 4.2, -18, 0xffe2a8, 1.5, 22, 'L2_TRANSIT');
+
+  // KOI POND (Glowing Sunken Stone Pool with Gliding Procedural Koi Fish at X = -44, Z = +18)
+  addBox(g, -44, Y + 0.25, 18, 10.5, 0.5, 9.5, MAT.darkGranite, true);
+  const waterMat = new THREE.MeshStandardMaterial({
+    color: 0x0d2838, emissive: 0x0a2e42, emissiveIntensity: 0.75, roughness: 0.12, metalness: 0.25
+  });
+  addBox(g, -44, Y + 0.42, 18, 9.2, 0.1, 8.2, waterMat);
+  const koiList = [];
+  for (let k = 0; k < 8; k++) {
+    const koi = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 6), k % 2 ? MAT.emissiveWarm : MAT.redGloss);
+    koi.rotation.x = Math.PI * 0.5;
+    g.add(koi);
+    koiList.push({ mesh: koi, phase: k * 0.9, rx: 2.2 + (k % 3) * 0.75, rz: 1.8 + (k % 2) * 0.95, spd: 0.35 + (k % 4) * 0.1 });
+  }
+  animatedObjects.push((t) => {
+    koiList.forEach(k => {
+      const a = t * k.spd + k.phase;
+      const x = -44 + Math.cos(a) * k.rx;
+      const z = 18 + Math.sin(a * 1.5) * k.rz;
+      k.mesh.position.set(x, Y + 0.52, z);
+      k.mesh.rotation.y = Math.atan2(-Math.sin(a) * k.rx, Math.cos(a * 1.5) * k.rz * 1.5);
+    });
+  });
+  registerLightAnchor(-44, Y + 3.0, 18, 0x55b8e8, 1.3, 20, 'L2_TRANSIT');
+
+  // TWO-STOREY BUTTERFLY GARDEN ENCLOSURE (X: -24..-10, Z: +48..+74, L2 Y=+6 to L3 Y=+12)
+  addBox(g, -10.5, Y + 5.8, 61, 0.4, 11.6, 26, MAT.greenWall, true);
+  addBox(g, -17, Y + 5.8, 74, 13, 11.6, 0.4, MAT.glassCurtain, true);
+  addBox(g, -17, Y + 5.8, 48, 13, 11.6, 0.4, MAT.glassCurtain, true);
+  addBox(g, -23.6, Y + 5.8, 54, 0.4, 11.6, 12, MAT.glassCurtain, true); // Leaves open entrance Z=60..70
+  // 6m Tropical Grotto Waterfall inside Butterfly Garden
+  const bgWf = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.2, 4.0), MAT.waterfall);
+  bgWf.position.set(-11.4, Y + 3.1, 61);
+  g.add(bgWf);
+  addChangiSign(g, -24.2, Y + 3.4, 65, 4.4, 0.8, 'BUTTERFLY GARDEN', 'LEVELS 2 & 3 — OPEN 24 HOURS', {
+    rotY: -Math.PI * 0.5, bg: '#162d1c', accent: '#7ce88c', fontSize: 30, subSize: 18
+  });
+  // Fluttering luminescent nocturnal butterflies/moths
+  const bfGeo = new THREE.PlaneGeometry(0.24, 0.16);
+  const bfMat = new THREE.MeshBasicMaterial({ color: 0xffe488, side: THREE.DoubleSide });
+  const bfInst = new THREE.InstancedMesh(bfGeo, bfMat, 24);
+  g.add(bfInst);
+  const bfDummy = new THREE.Object3D();
+  animatedObjects.push((t) => {
+    for (let i = 0; i < 24; i++) {
+      const a = t * (0.6 + (i % 5) * 0.15) + i * 1.7;
+      bfDummy.position.set(-17 + Math.sin(a * 1.3) * 4.5, Y + 1.8 + (i % 6) * 1.4 + Math.sin(a * 2.5) * 0.6, 61 + Math.cos(a) * 9.5);
+      bfDummy.rotation.set(Math.sin(t * 14 + i) * 0.6, a, 0);
+      bfDummy.updateMatrix();
+      bfInst.setMatrixAt(i, bfDummy.matrix);
+    }
+    bfInst.instanceMatrix.needsUpdate = true;
+  });
+  registerLightAnchor(-17, Y + 5.2, 61, 0x80d698, 1.5, 24, 'L2_TRANSIT');
+
+  // "Birds in Flight" Suspended Kinetic Flock Sculpture (North Transit Z = -76)
+  const birdGeo = new THREE.ConeGeometry(0.32, 1.4, 4);
+  const birdInst = new THREE.InstancedMesh(birdGeo, MAT.steelBrushed, 26);
+  const bDummy = new THREE.Object3D();
+  for (let b = 0; b < 26; b++) {
+    bDummy.position.set(-38 + Math.sin(b * 0.8) * 10, Y + 8.5 + Math.cos(b * 0.6) * 2.8, -76 + (b - 13) * 1.4);
+    bDummy.rotation.set(Math.PI * 0.45, b * 0.2, 0.3);
+    bDummy.updateMatrix();
+    birdInst.setMatrixAt(b, bDummy.matrix);
+  }
+  g.add(birdInst);
+
+  // SKYTRAIN STATION B (North Z=-96) & SKYTRAIN STATION A (South Z=+96)
+  [-96, 96].forEach((sz, idx) => {
+    const label = idx === 0 ? 'SKYTRAIN STATION B' : 'SKYTRAIN STATION A';
+    const sub = idx === 0 ? 'TO TERMINAL 1 (C) & TERMINAL 2 (E)' : 'TO TERMINAL 2 (F)';
+    addChangiSign(g, -22, Y + 4.0, sz, 6.4, 0.92, label, sub, { fontSize: 34, subSize: 20 });
+    // Platform Screen Doors facing East (internal skytrain bay cutout at X = -12)
+    addBox(g, -11.5, Y + 1.8, sz, 0.25, 3.6, 14, MAT.glassRail, true);
+    addBox(g, -11.5, Y + 3.7, sz, 0.5, 0.35, 14.4, MAT.darkSteel);
+    addLockedExitDoor(g, -11.9, Y, sz, -Math.PI * 0.5, `${label} DOORS`,
+      'SKYTRAIN SERVICE SUSPENDED — DOORS WILL NOT OPEN.');
+    registerLightAnchor(-20, Y + 4.8, sz, 0xd8ecff, 1.4, 24, 'L2_TRANSIT');
+  });
+
+  // L2 Transit -> L3 Mezzanine Escalators (North Z:-42..-26 & South Z:+26..+42 at X: -24..-18)
+  addEscalator(ZONES.L3_MEZZ, -23.8, -18.2, -42, -26, 12.0, 6.0, 'L3_MEZZ');
+  addEscalator(ZONES.L3_MEZZ, -23.8, -18.2, 26, 42, 6.0, 12.0, 'L3_MEZZ');
+  addChangiSign(g, -21, Y + 3.6, -24.5, 4.6, 0.8, 'LEVEL 3 — LOUNGES & HOTEL', 'SILVERKRIS  |  AMBASSADOR HOTEL', { arrow: '↑', fontSize: 28, subSize: 18 });
+  addChangiSign(g, -21, Y + 3.6, 24.5, 4.6, 0.8, 'LEVEL 3 — MOVIE THEATRE', '24H CINEMA  |  UPPER BUTTERFLY', { arrow: '↑', fontSize: 28, subSize: 18 });
+
+  // Pier Directional Overhead Changi Signage
+  addChangiSign(g, -46, Y + 5.2, -108, 7.6, 1.1, 'GATES B1 — B8', 'NORTH PIER  |  TRAVELLATORS AHEAD', { arrow: '↑', fontSize: 42, subSize: 22 });
+  addChangiSign(g, -46, Y + 5.2, 108, 7.6, 1.1, 'GATES A1 — A21', 'SOUTH PIER  |  FLIGHT SQ 000', { arrow: '↑', fontSize: 42, subSize: 22 });
+}
+
+/* ============================================================================
+   11. REAL-SCALE CONCOURSE PIERS: PIER B (240m NORTH) & PIER A (260m SOUTH!)
+   ============================================================================ */
+// Helper to stamp a realistic Changi Decentralized Gate Security Checkpoint + Glass Holdroom
+function buildGateHoldroom(parent, zCenter, gateName, openWalkIn = true, includeXray = true) {
+  const Y = 6.0;
+  // Gate header lightbox facing concourse
+  addChangiSign(parent, -48.5, Y + 4.3, zCenter, 4.4, 0.82, `GATE ${gateName}`, openWalkIn ? 'SECURITY OPEN — HOLDROOM' : 'GATE CLOSED', {
+    rotY: Math.PI * 0.5, fontSize: 38, subSize: 18
+  });
+
+  // Glass holdroom divider wall along X = -49 (leaving 4.2m security entrance gap when walk-in!)
+  if (openWalkIn) {
+    addBox(parent, -49, Y + 2.0, zCenter - 6.5, 0.22, 4.0, 8.8, MAT.glassRail, true);
+    addBox(parent, -49, Y + 2.0, zCenter + 6.5, 0.22, 4.0, 8.8, MAT.glassRail, true);
+  } else {
+    addBox(parent, -49, Y + 2.0, zCenter, 0.22, 4.0, 21.8, MAT.glassRail, true);
+  }
+
+  // Decentralized Gate-Side X-Ray Conveyor Tunnel + Walk-Through Metal Detector Arch
+  let metalArchLed = null;
+  if (includeXray) {
+    // X-ray tunnel (left side of opening)
+    addBox(parent, -49.6, Y + 0.85, zCenter - 1.5, 2.2, 1.7, 1.1, MAT.darkSteel, true);
+    addBox(parent, -51.1, Y + 0.45, zCenter - 1.5, 1.2, 0.9, 0.85, MAT.steelBrushed);
+    // Walk-through metal detector arch (right side — walkable right through!)
+    addBox(parent, -49.6, Y + 1.1, zCenter + 0.4, 0.45, 2.2, 0.16, MAT.warmWall);
+    addBox(parent, -49.6, Y + 1.1, zCenter + 1.8, 0.45, 2.2, 0.16, MAT.warmWall);
+    addBox(parent, -49.6, Y + 2.25, zCenter + 1.1, 0.52, 0.22, 1.6, MAT.darkSteel);
+    metalArchLed = new THREE.MeshStandardMaterial({ color: 0x22ff66, emissive: 0x22ff66, emissiveIntensity: 1.4 });
+    const lBox = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.32), metalArchLed);
+    lBox.position.set(-49.6, Y + 2.26, zCenter + 1.1);
+    parent.add(lBox);
+  }
+
+  // Holdroom rows of linked airport seating facing the West Apron Curtain Wall
+  const seatGroup = new THREE.Group();
+  seatGroup.position.set(-53.5, Y, zCenter);
+  parent.add(seatGroup);
+  for (let row = -1; row <= 1; row += 2) {
+    for (let s = -2; s <= 2; s++) {
+      const bz = row * 5.2 + s * 1.1;
+      addBox(seatGroup, 0, 0.44, bz, 0.58, 0.12, 0.92, MAT.seatLeather);
+      addBox(seatGroup, 0.24, 0.78, bz, 0.12, 0.68, 0.92, MAT.seatLeather);
+      addBox(seatGroup, 0, 0.22, bz, 0.12, 0.44, 0.12, MAT.steelBrushed);
+    }
+  }
+  // Boarding Desk Podium near Aerobridge window
+  addBox(parent, -56.4, Y + 0.58, zCenter, 1.1, 1.16, 2.6, MAT.espressoTrim, true);
+  return { seatGroup, metalArchLed };
+}
+
+function buildConcoursePierB() {
+  const g = ZONES.L2_PIER_B;
+  const Y = 6.0;
+  // Real-scale 240m long North Concourse (Z: -115 -> -355, X: -58..-34)
+  addFloorSlab(g, -58, -34, -355, -115, Y, MAT.carpetMain, 'carpet', 'L2_PIER_B');
+  // Pier Ceiling (Y = +13.2) with glowing linear bays
+  addBox(g, -46, Y + 7.2, -235, 24.8, 0.4, 240, MAT.perfAluminum);
+  // Floor-to-ceiling West Airside Glass + East Inner Apron Glass
+  const westG = new THREE.Mesh(new THREE.PlaneGeometry(240, 7.2), MAT.glassCurtain);
+  westG.position.set(-58, Y + 3.6, -235);
+  westG.rotation.y = Math.PI * 0.5;
+  g.add(westG);
+  const eastG = new THREE.Mesh(new THREE.PlaneGeometry(240, 7.2), MAT.glassCurtain);
+  eastG.position.set(-34, Y + 3.6, -235);
+  eastG.rotation.y = -Math.PI * 0.5;
+  g.add(eastG);
+  // North End Panoramic Tarmac Window at Z = -355
+  const northEnd = new THREE.Mesh(new THREE.PlaneGeometry(24, 7.2), MAT.glassCurtain);
+  northEnd.position.set(-46, Y + 3.6, -355);
+  g.add(northEnd);
+
+  colliders.push({ minX: -58.5, maxX: -57.8, minY: Y, maxY: Y + 7.5, minZ: -355, maxZ: -115 });
+  colliders.push({ minX: -34.2, maxX: -33.5, minY: Y, maxY: Y + 7.5, minZ: -355, maxZ: -115 });
+  colliders.push({ minX: -58, maxX: -34, minY: Y, maxY: Y + 7.5, minZ: -355.5, maxZ: -354.8 });
+
+  // Instanced Pier B Columns, Ceiling LEDs & Mullions
+  const dummy = new THREE.Object3D();
+  const ledInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.32, 0.14, 12), MAT.emissiveCool, 32);
+  const mulInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.18, 7.2, 0.18), MAT.darkSteel, 80);
+  let li = 0, mi = 0;
+  for (let z = -125; z >= -348; z -= 15) {
+    if (li < 32) {
+      dummy.position.set(-42, Y + 6.9, z);
+      dummy.updateMatrix();
+      ledInst.setMatrixAt(li++, dummy.matrix);
+      dummy.position.set(-52, Y + 6.9, z);
+      dummy.updateMatrix();
+      ledInst.setMatrixAt(li++, dummy.matrix);
+    }
+    registerLightAnchor(-44, Y + 6.0, z, 0xd8e8ff, 1.4, 28, 'L2_PIER_B', z === -215 ? 0.55 : 0);
+  }
+  for (let z = -118; z >= -352; z -= 6) {
+    if (mi < 80) {
+      dummy.position.set(-58, Y + 3.6, z); dummy.updateMatrix(); mulInst.setMatrixAt(mi++, dummy.matrix);
+      dummy.position.set(-34, Y + 3.6, z); dummy.updateMatrix(); mulInst.setMatrixAt(mi++, dummy.matrix);
+    }
+  }
+  g.add(ledInst, mulInst);
+
+  // Bi-directional Working Travellators down Pier B (4 long segments!)
+  for (let seg = 0; seg < 4; seg++) {
+    const zStart = -128 - seg * 54;
+    const zEnd = zStart - 42;
+    addTravellator(g, -39.2, Y, zEnd, zStart, 1.7, -1, 1.85); // Northbound
+    addTravellator(g, -42.4, Y, zEnd, zStart, 1.7, 1, 1.85);  // Southbound
+  }
+
+  // Gates B1 through B8 along the 240m North Pier!
+  for (let b = 1; b <= 8; b++) {
+    const gz = -134 - (b - 1) * 28;
+    buildGateHoldroom(g, gz, `B${b}`, b % 2 === 1, true);
+  }
+  addChangiSign(g, -46, Y + 4.4, -352, 6.2, 0.9, 'END OF NORTH PIER — GATE B8', 'RETURN TO CENTRAL TRANSIT', {
+    fontSize: 32, subSize: 20
+  });
+}
+
+// Pier A Lower (A1-A14: Z +115 -> +235) + EXIT 8 ANOMALY LOOP PIER (A14-A21: Z +235 -> +395!)
+const pierAnomalyRefs = {};
+function buildConcoursePierA() {
+  const g = ZONES.L2_PIER_A;
+  const gLoop = ZONES.L2_PIER_A_LOOP;
+  const Y = 6.0;
+
+  // --- LOWER PIER A (Gates A1 - A14, Z: +115 -> +235, 120m) ---
+  addFloorSlab(g, -58, -34, 115, 235, Y, MAT.carpetMain, 'carpet', 'L2_PIER_A');
+  addBox(g, -46, Y + 7.2, 175, 24.8, 0.4, 120, MAT.perfAluminum);
+
+  const wGlass = new THREE.Mesh(new THREE.PlaneGeometry(120, 7.2), MAT.glassCurtain);
+  wGlass.position.set(-58, Y + 3.6, 175); wGlass.rotation.y = Math.PI * 0.5; g.add(wGlass);
+  const eGlass = new THREE.Mesh(new THREE.PlaneGeometry(120, 7.2), MAT.glassCurtain);
+  eGlass.position.set(-34, Y + 3.6, 175); eGlass.rotation.y = -Math.PI * 0.5; g.add(eGlass);
+  colliders.push({ minX: -58.5, maxX: -57.8, minY: Y, maxY: Y + 7.5, minZ: 115, maxZ: 235 });
+  colliders.push({ minX: -34.2, maxX: -33.5, minY: Y, maxY: Y + 7.5, minZ: 115, maxZ: 235 });
+
+  for (let z = 128; z <= 228; z += 18) {
+    addBox(g, -42, Y + 6.9, z, 0.32, 0.14, 12, MAT.emissiveCool);
+    addBox(g, -52, Y + 6.9, z, 0.32, 0.14, 12, MAT.emissiveCool);
+    registerLightAnchor(-44, Y + 6.0, z, 0xd8e8ff, 1.4, 28, 'L2_PIER_A');
+  }
+  for (let seg = 0; seg < 2; seg++) {
+    const z0 = 124 + seg * 54;
+    addTravellator(g, -39.2, Y, z0, z0 + 42, 1.7, 1, 1.85);
+    addTravellator(g, -42.4, Y, z0, z0 + 42, 1.7, -1, 1.85);
+  }
+  ['A1', 'A4', 'A8', 'A12'].forEach((gn, idx) => {
+    buildGateHoldroom(g, 134 + idx * 28, gn, idx % 2 === 0, true);
+  });
+
+  // Standing Changi Airport Exit 8-style Notice Board right at Pier A15 Threshold (Z = +234)
+  addBox(g, -37.2, Y + 1.15, 234, 0.2, 2.3, 1.8, MAT.espressoTrim, true);
+  const noticeCanvas = makeCanvas(384, 512);
+  const nctx = noticeCanvas.getContext('2d');
+  nctx.fillStyle = '#221c18'; nctx.fillRect(0, 0, 384, 512);
+  nctx.fillStyle = '#fccf00'; nctx.fillRect(0, 0, 384, 72);
+  nctx.fillStyle = '#181410'; nctx.font = 'bold 24px sans-serif';
+  nctx.fillText('SOUTH PIER ADVISORY', 22, 44);
+  nctx.fillStyle = '#f2ece2'; nctx.font = 'bold 19px sans-serif';
+  const lines = [
+    'GATES A14 — A21 PROTOCOL',
+    '',
+    '1. Observe the concourse',
+    '   carefully as you walk.',
+    '',
+    '2. If you notice ANY',
+    '   anomaly, TURN BACK',
+    '   toward Main Terminal.',
+    '',
+    '3. If there is NO anomaly,',
+    '   proceed straight ahead.',
+    '',
+    '4. Reach GATE A21 to',
+    '   board Flight SQ 000.'
+  ];
+  lines.forEach((ln, i) => nctx.fillText(ln, 24, 114 + i * 27));
+  const noticeTex = new THREE.CanvasTexture(noticeCanvas);
+  noticeTex.colorSpace = THREE.SRGBColorSpace;
+  const noticeFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.55, 2.05),
+    new THREE.MeshStandardMaterial({ map: noticeTex, emissiveMap: noticeTex, emissive: 0xffffff, emissiveIntensity: 0.65 })
+  );
+  noticeFace.position.set(-37.2, Y + 1.25, 232.98);
+  noticeFace.rotation.y = Math.PI;
+  g.add(noticeFace);
+
+  // --- DEEP PIER A: EXIT 8 SEAMLESS ANOMALY CORRIDOR (Z: +235 -> +396 = 161m!) ---
+  const loopFloor = addFloorSlab(gLoop, -58, -34, 235, 396, Y, MAT.carpetMain, 'carpet', 'L2_PIER_A_LOOP');
+  pierAnomalyRefs.floorMesh = loopFloor;
+  pierAnomalyRefs.normalFloorMat = loopFloor.material;
+  const anomFloorMat = MAT.carpetAnom.clone();
+  anomFloorMat.map = carpetAnomTex.map.clone();
+  anomFloorMat.map.needsUpdate = true;
+  anomFloorMat.map.repeat.set(6, 38);
+  pierAnomalyRefs.anomFloorMat = anomFloorMat;
+
+  addBox(gLoop, -46, Y + 7.2, 315.5, 24.8, 0.4, 161, MAT.perfAluminum);
+  const wGL = new THREE.Mesh(new THREE.PlaneGeometry(161, 7.2), MAT.glassCurtain);
+  wGL.position.set(-58, Y + 3.6, 315.5); wGL.rotation.y = Math.PI * 0.5; gLoop.add(wGL);
+  const eGL = new THREE.Mesh(new THREE.PlaneGeometry(161, 7.2), MAT.glassCurtain);
+  eGL.position.set(-34, Y + 3.6, 315.5); eGL.rotation.y = -Math.PI * 0.5; gLoop.add(eGL);
+  const endWall = new THREE.Mesh(new THREE.PlaneGeometry(24, 7.2), MAT.glassCurtain);
+  endWall.position.set(-46, Y + 3.6, 396); endWall.rotation.y = Math.PI; gLoop.add(endWall);
+
+  // Colliders (leaving Gate A21 Aerobridge Boarding Door open at X = -58, Z: 376..384 when unlocked!)
+  colliders.push({ minX: -58.5, maxX: -57.8, minY: Y, maxY: Y + 7.5, minZ: 235, maxZ: 376 });
+  colliders.push({ minX: -58.5, maxX: -57.8, minY: Y, maxY: Y + 7.5, minZ: 384, maxZ: 396 });
+  colliders.push({ minX: -34.2, maxX: -33.5, minY: Y, maxY: Y + 7.5, minZ: 235, maxZ: 396 });
+  colliders.push({ minX: -58, maxX: -34, minY: Y, maxY: Y + 7.5, minZ: 395.6, maxZ: 396.4 });
+
+  // Pier A Loop Ceiling Lights (can cascade-extinguish during Anomaly 7!)
+  pierAnomalyRefs.ceilingLights = [];
+  for (let z = 248; z <= 352; z += 14) {
+    const lMat = MAT.emissiveCool.clone();
+    const l1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 10), lMat);
+    l1.position.set(-42, Y + 6.9, z);
+    const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 10), lMat);
+    l2.position.set(-52, Y + 6.9, z);
+    gLoop.add(l1, l2);
+    pierAnomalyRefs.ceilingLights.push({ z, mat: lMat });
+    registerLightAnchor(-44, Y + 6.0, z, 0xd8e8ff, 1.45, 28, 'L2_PIER_A_LOOP');
+  }
+
+  // Pier A Loop Travellators (Forward belt reverses in Anomaly 1!)
+  pierAnomalyRefs.fwdTrav = addTravellator(gLoop, -39.2, Y, 256, 336, 1.7, 1, 1.9, true);
+  pierAnomalyRefs.revTrav = addTravellator(gLoop, -42.4, Y, 256, 336, 1.7, -1, 1.9, true);
+
+  // Overhead Dynamic Gate Progress Sign (shows A14 -> A21, or inverted/A00 in Anomaly 2!)
+  pierAnomalyRefs.gateSign = addChangiSign(gLoop, -44, Y + 5.2, 252, 6.8, 1.05, 'GATE A14', 'PROCEED SOUTH TO GATE A21', {
+    arrow: '↑', fontSize: 44, subSize: 22
+  });
+  pierAnomalyRefs.gateSignFar = addChangiSign(gLoop, -44, Y + 5.2, 344, 6.8, 1.05, 'GATE A14', 'CHECKPOINT AHEAD', {
+    arrow: '↑', fontSize: 44, subSize: 22
+  });
+
+  // Two Pier A Loop Holdrooms with Swappable Seats (Anomaly 5) & Chattering Metal Detector (Anomaly 11)
+  const h1 = buildGateHoldroom(gLoop, 276, 'A16', false, true);
+  const h2 = buildGateHoldroom(gLoop, 316, 'A18', false, true);
+  pierAnomalyRefs.seatGroups = [h1.seatGroup, h2.seatGroup];
+  pierAnomalyRefs.metalLeds = [h1.metalArchLed, h2.metalArchLed];
+
+  // Pier A Live FIDS Board (Anomaly 6 turns it stark red "TURN BACK")
+  addBox(gLoop, -35.2, Y + 2.4, 296, 0.35, 2.2, 3.6, MAT.espressoTrim, true);
+  const pFids = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 1.65), MAT.fidsPier);
+  pFids.position.set(-35.42, Y + 2.55, 296);
+  pFids.rotation.y = -Math.PI * 0.5;
+  gLoop.add(pFids);
+
+  // Anomaly 4: Motionless Shadow Watcher standing inside locked Gate A16 Holdroom behind glass!
+  const holdWatcher = createShadowSilhouetteMesh();
+  holdWatcher.position.set(-52.5, Y, 276);
+  holdWatcher.rotation.y = Math.PI * 0.5;
+  holdWatcher.visible = false;
+  gLoop.add(holdWatcher);
+  pierAnomalyRefs.holdWatcher = holdWatcher;
+
+  // Anomaly 8: 7 Identical Black Suitcases Lined Up Down Center of Carpet
+  const luggageGroup = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    addBox(luggageGroup, -45.6, Y + 0.32, 266 + i * 10, 0.72, 0.64, 0.36, MAT.rubberBlack);
+    addBox(luggageGroup, -45.6, Y + 0.68, 266 + i * 10, 0.24, 0.08, 0.08, MAT.steelBrushed);
+  }
+  luggageGroup.visible = false;
+  gLoop.add(luggageGroup);
+  pierAnomalyRefs.luggageGroup = luggageGroup;
+
+  // Anomaly 9: Far-End Unblinking Shadow Figure at Z = 342
+  const farStare = createShadowSilhouetteMesh();
+  farStare.position.set(-45.5, Y, 340);
+  farStare.rotation.y = Math.PI;
+  farStare.visible = false;
+  gLoop.add(farStare);
+  pierAnomalyRefs.farStare = farStare;
+
+  // Anomaly 14: Glowing Garden City Poster Lightbox (turns stark eerie eyes/static!)
+  const normalPosterTex = makeChangiSignTexture('SINGAPORE', 'CITY IN NATURE — WELCOME', {
+    bg: '#143322', accent: '#7ce88c', fontSize: 44, subSize: 22, w: 384, h: 256
+  });
+  const anomPosterTex = makeChangiSignTexture('DO NOT LOOK', 'IT IS BEHIND YOU', {
+    bg: '#160708', accent: '#ff2b2b', color: '#ff3838', subColor: '#ffffff', fontSize: 42, subSize: 24, w: 384, h: 256
+  });
+  const posterMat = new THREE.MeshStandardMaterial({
+    map: normalPosterTex, emissiveMap: normalPosterTex, emissive: 0xffffff, emissiveIntensity: 0.75
+  });
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.2), posterMat);
+  poster.position.set(-34.25, Y + 2.4, 322);
+  poster.rotation.y = -Math.PI * 0.5;
+  gLoop.add(poster);
+  pierAnomalyRefs.posterMat = posterMat;
+  pierAnomalyRefs.normalPosterTex = normalPosterTex;
+  pierAnomalyRefs.anomPosterTex = anomPosterTex;
+
+  // Anomaly 12: Displaced Aerobridge pressing right against the Pier A West glass!
+  const anomBridge = new THREE.Group();
+  addBox(anomBridge, -64, Y + 2.2, 296, 12, 3.6, 3.2, MAT.steelBrushed);
+  addBox(anomBridge, -58.3, Y + 2.2, 296, 0.35, 3.4, 3.0, MAT.emissiveRed);
+  anomBridge.visible = false;
+  gLoop.add(anomBridge);
+  pierAnomalyRefs.anomBridge = anomBridge;
+
+  // --- GATE A21 FINAL BOARDING HOLDROOM & A380 AEROBRIDGE ESCAPE (Z: +362 -> +396) ---
+  // Partition wall with pass-through archway that unlocks once pierStep >= 7 (or a21Unlocked)
+  const a21GateBarrier = addBox(gLoop, -46, Y + 3.2, 362, 24, 6.4, 0.45, MAT.glassRail);
+  const a21BarrierCol = { minX: -58, maxX: -34, minY: Y, maxY: Y + 7, minZ: 361.5, maxZ: 362.5, tag: 'a21_barrier' };
+  colliders.push(a21BarrierCol);
+  pierAnomalyRefs.a21Barrier = a21GateBarrier;
+  pierAnomalyRefs.a21BarrierCol = a21BarrierCol;
+
+  addChangiSign(gLoop, -46, Y + 5.2, 366, 7.4, 1.1, 'GATE A21 — FLIGHT SQ 000', 'FINAL BOARDING — A380 AEROBRIDGE', {
+    fontSize: 38, subSize: 22
+  });
+  registerLightAnchor(-46, Y + 5.8, 380, 0xffe4a0, 1.8, 30, 'L2_PIER_A_LOOP');
+
+  // Illuminated A380 Aerobridge Boarding Tunnel extending West from Gate A21 (X: -58 -> -82, Z: 376..384)
+  addFloorSlab(gLoop, -82, -58, 376, 384, Y, MAT.carpetMain, 'carpet', 'L2_PIER_A_LOOP');
+  addBox(gLoop, -70, Y + 3.6, 380, 24, 0.35, 8.4, MAT.steelBrushed);
+  addBox(gLoop, -70, Y + 1.8, 375.8, 24, 3.6, 0.35, MAT.steelBrushed, true);
+  addBox(gLoop, -70, Y + 1.8, 384.2, 24, 3.6, 0.35, MAT.steelBrushed, true);
+  addBox(gLoop, -70, Y + 3.3, 380, 20, 0.14, 0.4, MAT.emissiveWarm);
+
+  // 3 Diegetic Seal Status Indicator Lamps above the A21 Aerobridge Boarding Door!
+  pierAnomalyRefs.sealLamps = [];
+  for (let s = 0; s < 3; s++) {
+    const lm = new THREE.MeshStandardMaterial({
+      color: 0xffffff, emissive: gameState.seals[s] ? 0x22ff66 : 0xff2222, emissiveIntensity: 2.2
+    });
+    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lm);
+    lamp.position.set(-57.6, Y + 3.85, 378 + s * 2.0);
+    gLoop.add(lamp);
+    pierAnomalyRefs.sealLamps.push(lm);
+  }
+  const a21Door = addBox(gLoop, -58.1, Y + 1.75, 380, 0.28, 3.5, 7.6, MAT.shutter);
+  const a21DoorCol = { minX: -58.5, maxX: -57.7, minY: Y, maxY: Y + 4, minZ: 376, maxZ: 384, tag: 'a21_door' };
+  colliders.push(a21DoorCol);
+  pierAnomalyRefs.a21Door = a21Door;
+  pierAnomalyRefs.a21DoorCol = a21DoorCol;
+
+  interactables.push({
+    id: 'a21_boarding_door', x: -57.5, y: Y + 1.4, z: 380, radius: 4.0,
+    label: () => (gameState.seals[0] && gameState.seals[1] && gameState.seals[2]) ? 'OPEN GATE A21 AEROBRIDGE' : 'GATE A21 LOCKED (SEALS)',
+    onInteract: () => {
+      const missing = [];
+      if (!gameState.seals[0]) missing.push('SEAL 01 (B2 MRT)');
+      if (!gameState.seals[1]) missing.push('SEAL 02 (L3 CINEMA)');
+      if (!gameState.seals[2]) missing.push('SEAL 03 (L4 VIEWING MALL)');
+      if (missing.length > 0) {
+        audio.playDoorLock();
+        showToast(`AEROBRIDGE LOCKED — REMAINING: ${missing.join(', ')}`, 5200);
+      } else {
+        a21Door.position.y = Y + 5.8;
+        a21DoorCol.minY = 999; a21DoorCol.maxY = 1000;
+        audio.playChangiChime(false, false);
+        audio.playSwitchClick(true);
+        showToast('FLIGHT SQ 000 BOARDING — PROCEED DOWN THE A380 AEROBRIDGE.', 5500);
+      }
+    }
+  });
+}
+
+function updateA21SealLamps() {
+  if (!pierAnomalyRefs.sealLamps) return;
+  for (let s = 0; s < 3; s++) {
+    pierAnomalyRefs.sealLamps[s].emissive.setHex(gameState.seals[s] ? 0x22ff66 : 0xff2222);
+  }
+}
+
+/* ============================================================================
+   12. LEVEL 3 (TRANSIT MEZZANINE, LOUNGES, 24H CINEMA, HOTEL) & LEVEL 4 VIEWING MALL
+   ============================================================================ */
+function buildLevel3Mezzanine() {
+  const g = ZONES.L3_MEZZ;
+  const Y = 12.0;
+
+  // Main L3 West Mezzanine Wing (X: -54..-24, Z: -82..+82) + Balcony Galleries around Escalators
+  addFloorSlab(g, -54, -24, -82, 82, Y, MAT.carpetMain, 'carpet', 'L3_MEZZ');
+  addFloorSlab(g, -24, -14, -82, -42, Y, MAT.carpetMain, 'carpet', 'L3_MEZZ');
+  addFloorSlab(g, -24, -14, 42, 82, Y, MAT.carpetMain, 'carpet', 'L3_MEZZ');
+  // Central Elevated Glass Skybridge overlooking L2 Transit Piazza & FIDS Tower!
+  addFloorSlab(g, -18, -12, -42, 42, Y, MAT.terrazzo, 'terrazzo', 'L3_MEZZ');
+
+  // Glass Balustrades overlooking L2 Transit Piazza & Upper Butterfly Garden!
+  addGlassBalustrade(g, -12, -42, -12, 42, Y);
+  addGlassBalustrade(g, -18, -26, -18, 26, Y);
+  addGlassBalustrade(g, -14, -82, -14, -42, Y);
+  addGlassBalustrade(g, -14, 42, -14, 82, Y);
+  addGlassBalustrade(g, -54, -82, -14, -82, Y);
+  addGlassBalustrade(g, -54, 82, -14, 82, Y);
+  addGlassBalustrade(g, -54, -82, -54, 82, Y); // West view over Transit & Apron
+
+  // SIA SILVERKRIS / KRISFLYER LOUNGE (North Mezzanine Z: -78..-44)
+  addChangiSign(g, -38, Y + 3.6, -44, 6.2, 0.85, 'SILVERKRIS LOUNGE', 'SINGAPORE AIRLINES — LEVEL 3', {
+    bg: '#261b12', accent: '#f5c249', fontSize: 34, subSize: 18
+  });
+  for (let lz = -74; lz <= -50; lz += 8) {
+    addBox(g, -48, Y + 0.45, lz, 1.4, 0.9, 1.4, MAT.seatLeather, true);
+    addBox(g, -42, Y + 0.45, lz, 1.4, 0.9, 1.4, MAT.seatLeather, true);
+    addBox(g, -45, Y + 0.42, lz, 0.8, 0.84, 0.8, MAT.woodPanel);
+    addBox(g, -45, Y + 1.05, lz, 0.25, 0.35, 0.25, MAT.emissiveWarm);
+  }
+  registerLightAnchor(-42, Y + 4.4, -60, 0xffe0b0, 1.5, 28, 'L3_MEZZ');
+
+  // AMBASSADOR TRANSIT HOTEL CORRIDOR (Center-West Z: -32..+4, X: -54..-36)
+  addBox(g, -36, Y + 2.2, -14, 0.35, 4.4, 30, MAT.woodPanel, true); // Leaves openings at Z=-32..-29 & Z=+1..+4
+  addBox(g, -45, Y + 4.4, -14, 18, 0.3, 36, MAT.espressoTrim);
+  addChangiSign(g, -44, Y + 3.4, -32, 5.2, 0.78, 'AMBASSADOR TRANSIT HOTEL', 'ROOMS 301 — 308', { fontSize: 30, subSize: 18 });
+  for (let r = 0; r < 6; r++) {
+    const rz = -26 + r * 5;
+    addBox(g, -53.2, Y + 1.2, rz, 0.25, 2.4, 1.2, MAT.espressoTrim);
+    addBox(g, -52.8, Y + 2.0, rz + 0.9, 0.14, 0.28, 0.14, MAT.emissiveWarm);
+  }
+  registerLightAnchor(-45, Y + 3.5, -14, 0xffd298, 1.25, 22, 'L3_MEZZ', 0.45);
+
+  // 24-HOUR TRANSIT MOVIE THEATRE (South-West Z: +8..+34, X: -54..-28)
+  addBox(g, -28, Y + 2.4, 16, 0.35, 4.8, 16, MAT.espressoTrim, true); // Open entry at Z = +24..+32
+  addBox(g, -41, Y + 4.8, 21, 26, 0.3, 26, MAT.darkSteel);
+  addBox(g, -41, Y + 2.4, 8, 26, 4.8, 0.35, MAT.darkSteel, true);
+  addBox(g, -41, Y + 2.4, 34, 26, 4.8, 0.35, MAT.darkSteel, true);
+  addChangiSign(g, -27.7, Y + 3.5, 28, 4.6, 0.8, 'MOVIE THEATRE — 24H', 'FREE SCREENINGS', {
+    rotY: Math.PI * 0.5, fontSize: 30, subSize: 18
+  });
+  // Flickering Cinema Screen on West Wall + Volumetric-style Projector Cone!
+  const cineScreen = new THREE.Mesh(new THREE.PlaneGeometry(14, 4.2), MAT.mediaScreen);
+  cineScreen.position.set(-53.2, Y + 2.45, 21);
+  cineScreen.rotation.y = Math.PI * 0.5;
+  g.add(cineScreen);
+  const projCone = new THREE.Mesh(
+    new THREE.ConeGeometry(3.8, 18, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xaad4ff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+  );
+  projCone.position.set(-43, Y + 2.9, 21);
+  projCone.rotation.z = -Math.PI * 0.5;
+  g.add(projCone);
+  // Cinema velvet seat rows
+  for (let row = 0; row < 4; row++) {
+    addBox(g, -46 + row * 2.8, Y + 0.52, 21, 0.85, 1.04, 12, MAT.redGloss, true);
+  }
+  registerLightAnchor(-44, Y + 3.6, 21, 0x8cc2ff, 1.45, 24, 'L3_MEZZ', 0.65);
+
+  // LOCKDOWN OVERRIDE SEAL #2 — L3 MOVIE THEATRE PROJECTION CONSOLE!
+  addSealTerminal(g, -30.5, Y, 11.2, 0, 1, 'L3 CINEMA PROJECTION');
+
+  // Upper Butterfly Garden Overlook Deck Signage
+  addChangiSign(g, -19, Y + 3.4, 62, 4.4, 0.78, 'BUTTERFLY GARDEN — UPPER', 'VIEWING DECK', {
+    bg: '#162d1c', accent: '#7ce88c', fontSize: 28, subSize: 18
+  });
+}
+
+function buildLevel4ViewingMall() {
+  const g = ZONES.L4_VIEWING;
+  const Y = 17.5;
+
+  // Level 4 South Viewing Mall tucked directly below the 24.8m Warren Roof Trusses & 919 Butterfly Louvers!
+  addFloorSlab(g, -10, 50, 46, 74, Y, MAT.terrazzo, 'terrazzo', 'L4_VIEWING');
+
+  // Dramatic Bird's-Eye Glass Balustrades plunging 17.5m straight down onto Departure Hall & Green Wall!
+  addGlassBalustrade(g, -10, 46, 50, 46, Y);  // North overlook across full Check-in Hall & Daisy!
+  addGlassBalustrade(g, -10, 46, -10, 74, Y); // West overlook across Green Wall, Transit Piazza & Apron!
+  addGlassBalustrade(g, -10, 74, 34, 74, Y);  // South rail (leaving Escalator opening X: +34..+40 clear!)
+  addGlassBalustrade(g, 40, 74, 50, 74, Y);
+  addGlassBalustrade(g, 50, 46, 50, 74, Y);   // East gallery level with the 81m Changi Control Tower!
+
+  addChangiSign(g, 20, Y + 4.2, 58, 7.6, 1.05, 'VIEWING MALL — LEVEL 4 SOUTH', 'LIFT LOBBY 17  |  RUNWAY & TOWER OBSERVATION', {
+    fontSize: 34, subSize: 20
+  });
+  // Airport observation benches & plane-spotting binoculars facing West Tarmac & East Control Tower
+  for (let oz = 52; oz <= 68; oz += 8) {
+    addBox(g, -6, Y + 0.45, oz, 1.0, 0.9, 3.2, MAT.seatLeather, true);
+    addBox(g, -8.5, Y + 1.25, oz, 0.25, 1.4, 0.25, MAT.steelBrushed); // Binocular pedestal
+    addBox(g, 46, Y + 0.45, oz, 1.0, 0.9, 3.2, MAT.seatLeather, true);
+  }
+  registerLightAnchor(18, Y + 5.2, 60, 0xd8ecff, 1.7, 36, 'L4_VIEWING');
+  registerLightAnchor(-4, Y + 5.2, 60, 0xffe4b8, 1.4, 30, 'L4_VIEWING');
+
+  // LOCKDOWN OVERRIDE SEAL #3 — L4 VIEWING MALL ATC COMMS RELAY!
+  addSealTerminal(g, 2.0, Y, 68.5, Math.PI, 2, 'L4 VIEWING ATC RELAY');
+}
+
+/* ============================================================================
+   13. LIVING 3:00 AM EXTERIOR WORLD (AIRSIDE TARMAC, AIRCRAFT, CONTROL TOWER, JEWEL)
+   ============================================================================ */
+let exteriorAnomPlane = null;
+function buildExteriorWorld() {
+  const g = ZONES.EXTERIOR;
+
+  // Massive Wet 3:00 AM Apron Tarmac & Ground Plane (Y = -0.2)
+  const tarmac = new THREE.Mesh(new THREE.PlaneGeometry(900, 1200), MAT.tarmac);
+  tarmac.rotation.x = -Math.PI * 0.5;
+  tarmac.position.set(-40, -0.2, 20);
+  g.add(tarmac);
+
+  // Subtle dark-blue equatorial night sky stars
+  const starPos = [];
+  for (let i = 0; i < 420; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const elev = 0.14 + Math.random() * 0.7;
+    const R = 420;
+    starPos.push(Math.cos(a) * Math.cos(elev) * R, Math.sin(elev) * R + 20, Math.sin(a) * Math.cos(elev) * R);
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+  g.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xaec8ec, size: 1.6, transparent: true, opacity: 0.65 })));
+
+  // --- WEST AIRSIDE: AEROBRIDGES, PARKED WIDEBODY AIRCRAFT (A380/A350) & BLINKING STROBES ---
+  const strobeMeshes = [];
+  function buildWidebodyAircraft(x, z, rotY, isPierALoopPlane = false) {
+    const ac = new THREE.Group();
+    ac.position.set(x, 0, z);
+    ac.rotation.y = rotY;
+    g.add(ac);
+
+    // Sculpted widebody fuselage (A380 / A350 1:1 scale: ~68m length, 64m wingspan!)
+    const fuse = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.2, 58, 12), MAT.whiteGloss);
+    fuse.rotation.x = Math.PI * 0.5;
+    fuse.position.set(0, 5.4, 0);
+    ac.add(fuse);
+    // Nose cone & tail cone
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(3.35, 12, 10), MAT.whiteGloss);
+    nose.scale.set(1, 0.95, 2.2); nose.position.set(0, 5.3, 29); ac.add(nose);
+    // Tall Singapore Airlines-inspired navy/gold vertical stabilizer tailfin
+    const finMat = new THREE.MeshStandardMaterial({ color: 0x10203e, roughness: 0.35, metalness: 0.25 });
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 12.5, 9.5), finMat);
+    fin.position.set(0, 12.2, -26);
+    fin.rotation.x = -0.35;
+    ac.add(fin);
+    addBox(ac, 0, 13.4, -26.5, 0.62, 3.2, 4.2, MAT.emissiveYellow); // Gold bird emblem accent
+    // Swept wings + twin/quad turbofan engine nacelles
+    [-1, 1].forEach(side => {
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(30, 0.65, 8.5), MAT.steelBrushed);
+      wing.position.set(side * 15, 4.4, -2);
+      wing.rotation.y = side * -0.42;
+      ac.add(wing);
+      // Engines
+      [9.5, 19.5].forEach(ex => {
+        const eng = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.35, 5.2, 10), MAT.darkSteel);
+        eng.rotation.x = Math.PI * 0.5;
+        eng.position.set(side * ex, 3.0, 2 - ex * 0.25);
+        ac.add(eng);
+      });
+    });
+
+    // Warm glowing cabin window strip along fuselage
+    const cabMat = new THREE.MeshBasicMaterial({ color: 0xffe4aa });
+    [-3.45, 3.45].forEach(ox => {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(42, 0.55), cabMat);
+      strip.position.set(ox, 6.2, 2);
+      strip.rotation.y = ox > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
+      ac.add(strip);
+    });
+
+    // Blinking Red Anti-Collision Beacon (Top & Belly) + Wingtip White Strobes + Nav Lights
+    const redBcnMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+    const topBcn = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), redBcnMat);
+    topBcn.position.set(0, 9.0, 4);
+    ac.add(topBcn);
+
+    const whiteStrMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const leftStr = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), whiteStrMat);
+    leftStr.position.set(-28.5, 4.8, -8.5);
+    const rightStr = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), whiteStrMat);
+    rightStr.position.set(28.5, 4.8, -8.5);
+    ac.add(leftStr, rightStr);
+
+    const rec = {
+      ac, cabMat, redBcnMat, whiteStrMat, topBcn, leftStr, rightStr,
+      phase: Math.random() * 6.28, isPierALoopPlane, anomalyRed: false
+    };
+    strobeMeshes.push(rec);
+    if (isPierALoopPlane) exteriorAnomPlane = rec;
+  }
+
+  // Park 6 full-scale widebody aircraft & corrugated double-deck A380 aerobridges along T3 West Apron!
+  const gateAircraft = [
+    [-98, -280, Math.PI * 0.5, false],
+    [-98, -162, Math.PI * 0.5, false],
+    [-98, -24,  Math.PI * 0.5, false],
+    [-98, 48,   Math.PI * 0.5, false],
+    [-98, 162,  Math.PI * 0.5, false],
+    [-98, 296,  Math.PI * 0.5, true] // Visible directly outside Exit 8 Pier A windows!
+  ];
+  gateAircraft.forEach(([ax, az, rot, isLoop]) => {
+    buildWidebodyAircraft(ax, az, rot, isLoop);
+    // Double-deck A380 Aerobridge connecting T3 West Curtain Wall (X=-58) to Aircraft (X=-88)
+    addBox(g, -73, 6.2, az - 5, 30, 3.0, 2.4, MAT.steelBrushed);
+    addBox(g, -73, 7.6, az + 4, 28, 2.8, 2.2, MAT.steelBrushed); // Upper A380 jetbridge!
+    addBox(g, -73, 6.2, az - 3.75, 24, 0.9, 0.08, MAT.emissiveWarm); // Dim walkway windows
+  });
+
+  // High-Mast Apron Floodlight Towers + Instanced Blue Taxiway Edge Lights & Green Centerlines
+  const dummy = new THREE.Object3D();
+  const blueLightInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 6, 6), MAT.emissiveBlue, 140);
+  const greenLightInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.24, 6, 6), MAT.emissiveGreen, 90);
+  const rwyLightInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.45, 6, 6), MAT.emissiveWarm, 70);
+  let bi = 0, gi = 0, ri = 0;
+  for (let z = -380; z <= 420; z += 14) {
+    if (bi < 140) {
+      dummy.position.set(-158, 0.35, z); dummy.updateMatrix(); blueLightInst.setMatrixAt(bi++, dummy.matrix);
+      dummy.position.set(-196, 0.35, z); dummy.updateMatrix(); blueLightInst.setMatrixAt(bi++, dummy.matrix);
+    }
+    if (gi < 90 && z % 28 === 0) {
+      dummy.position.set(-177, 0.15, z); dummy.updateMatrix(); greenLightInst.setMatrixAt(gi++, dummy.matrix);
+    }
+    if (ri < 70 && z % 14 === 0) {
+      dummy.position.set(-295, 0.5, z); dummy.updateMatrix(); rwyLightInst.setMatrixAt(ri++, dummy.matrix);
+    }
+  }
+  g.add(blueLightInst, greenLightInst, rwyLightInst);
+
+  // Apron High-Mast Lighting Poles
+  for (let mz = -300; mz <= 340; mz += 80) {
+    addBox(g, -135, 14, mz, 0.6, 28, 0.6, MAT.darkSteel);
+    addBox(g, -135, 28, mz, 3.8, 0.7, 1.4, MAT.emissiveCool);
+  }
+
+  // Subtle Moving Perimeter Ground Support Vehicle (Amber Beacon gliding along distant taxiway)
+  const groundVeh = new THREE.Group();
+  addBox(groundVeh, 0, 1.1, 0, 2.4, 1.8, 4.8, MAT.darkSteel);
+  addBox(groundVeh, 0, 1.0, 2.5, 1.8, 0.35, 0.12, MAT.emissiveWarm);
+  const vBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), MAT.emissiveYellow);
+  vBeacon.position.set(0, 2.25, 0);
+  groundVeh.add(vBeacon);
+  g.add(groundVeh);
+
+  // --- EAST LANDSIDE: AIRPORT BOULEVARD, 81M CHANGI CONTROL TOWER, JEWEL DOME & SKYTRAIN ---
+  // Iconic 81-Meter Changi Airport Control Tower (situated across Airport Blvd at X = +168, Z = +12!)
+  const tower = new THREE.Group();
+  tower.position.set(168, 0, 12);
+  g.add(tower);
+  // Sculpted flared octagonal shaft
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 7.2, 62, 10), MAT.warmWall);
+  shaft.position.y = 31; tower.add(shaft);
+  // Cantilevered lower technical collar + observation deck + angled dark-glass ATC cab
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 6.0, 6.5, 12), MAT.warmWall);
+  collar.position.y = 64.5; tower.add(collar);
+  const cabGlass = new THREE.Mesh(new THREE.CylinderGeometry(10.8, 9.2, 5.4, 12),
+    new THREE.MeshStandardMaterial({ color: 0x0f2a2c, emissive: 0x165e4c, emissiveIntensity: 0.95, roughness: 0.15 }));
+  cabGlass.position.y = 70.2; tower.add(cabGlass);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 11.2, 2.2, 12), MAT.whiteGloss);
+  crown.position.y = 73.8; tower.add(crown);
+  // Communications spire & pulsing red aviation obstruction beacons
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.75, 11, 8), MAT.steelBrushed);
+  spire.position.y = 80; tower.add(spire);
+  const towerBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+  const towerBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.85, 10, 8), towerBeaconMat);
+  towerBeacon.position.y = 85.8; tower.add(towerBeacon);
+  // Subtle illuminated ring around Control Tower crown
+  const towerRing = new THREE.Mesh(new THREE.TorusGeometry(11.4, 0.25, 8, 24), MAT.emissiveWarm);
+  towerRing.rotation.x = Math.PI * 0.5;
+  towerRing.position.y = 73.0;
+  tower.add(towerRing);
+
+  // Jewel Changi Airport Silhouetted Geodesic Toroidal Dome (East-Northeast at X = +215, Z = -46)
+  const jewelDome = new THREE.Mesh(
+    new THREE.SphereGeometry(56, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    new THREE.MeshStandardMaterial({
+      color: 0x182538, emissive: 0x102848, emissiveIntensity: 0.75, wireframe: false, roughness: 0.22, metalness: 0.4
+    })
+  );
+  jewelDome.scale.set(1.15, 0.65, 1.15);
+  jewelDome.position.set(215, -2, -46);
+  g.add(jewelDome);
+  const jewelWire = new THREE.Mesh(
+    new THREE.SphereGeometry(56.4, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+    new THREE.MeshBasicMaterial({ color: 0x3b587a, wireframe: true, transparent: true, opacity: 0.35 })
+  );
+  jewelWire.scale.set(1.15, 0.65, 1.15);
+  jewelWire.position.copy(jewelDome.position);
+  g.add(jewelWire);
+
+  // Airport Boulevard Streetlamps (X = +85 & +120)
+  for (let lz = -160; lz <= 160; lz += 28) {
+    addBox(g, 86, 5.2, lz, 0.28, 10.4, 0.28, MAT.darkSteel);
+    addBox(g, 86, 10.5, lz, 1.6, 0.25, 0.45, MAT.emissiveWarm);
+  }
+
+  // Elevated Skytrain Viaduct & Animated Phantom Driverless Mitsubishi Crystal Mover Car!
+  addBox(g, 118, 9.2, 0, 5.5, 1.2, 340, MAT.darkGranite);
+  const skytrain = new THREE.Group();
+  addBox(skytrain, 0, 11.4, 0, 3.2, 3.2, 22, MAT.whiteGloss);
+  addBox(skytrain, -1.65, 11.7, 0, 0.08, 1.4, 19.5, MAT.emissiveWarm); // Glowing empty cabin windows
+  addBox(skytrain, 1.65, 11.7, 0, 0.08, 1.4, 19.5, MAT.emissiveWarm);
+  addBox(skytrain, 0, 10.5, 11.1, 2.2, 0.35, 0.1, MAT.emissiveCool);
+  // Internal phantom station Skytrain car visible through Station B & Station A glass doors!
+  const stationCar = new THREE.Group();
+  addBox(stationCar, 0, 7.6, 0, 3.0, 3.1, 18, MAT.whiteGloss);
+  addBox(stationCar, -1.55, 7.9, 0, 0.08, 1.4, 15.5, MAT.emissiveCool);
+  const trainShadow = createShadowSilhouetteMesh();
+  trainShadow.position.set(0, 6.2, 0);
+  trainShadow.rotation.y = -Math.PI * 0.5;
+  stationCar.add(trainShadow);
+  g.add(skytrain, stationCar);
+
+  // Animate Exterior Aircraft Strobes, Control Tower Beacon, Ground Vehicle & Phantom Skytrains
+  animatedObjects.push((t) => {
+    // Aircraft strobes & red anti-collision beacons
+    strobeMeshes.forEach(s => {
+      const cyc = (t + s.phase) % 1.4;
+      if (s.anomalyRed) {
+        s.cabMat.color.setHex(0xff2020);
+        s.whiteStrMat.color.setHex(0xff1010);
+        s.redBcnMat.color.setHex(0xff0000);
+        const fast = Math.sin(t * 14) > 0;
+        s.topBcn.visible = fast; s.leftStr.visible = !fast; s.rightStr.visible = !fast;
+      } else {
+        s.cabMat.color.setHex(0xffe4aa);
+        s.whiteStrMat.color.setHex(0xffffff);
+        s.topBcn.visible = cyc < 0.16;
+        const dbl = (cyc > 0.55 && cyc < 0.64) || (cyc > 0.72 && cyc < 0.81);
+        s.leftStr.visible = dbl;
+        s.rightStr.visible = dbl;
+      }
+    });
+    // Control tower slow red aviation pulse
+    towerBeacon.visible = Math.sin(t * 2.2) > -0.25;
+    // Distant tarmac inspection vehicle cruising far West taxiway
+    groundVeh.position.set(-177, 0, ((t * 9) % 720) - 360);
+    // Exterior viaduct Skytrain gliding silently every 28s
+    const stPhase = (t * 0.08) % 2;
+    skytrain.position.set(118, 0, stPhase < 1 ? -150 + stPhase * 300 : 150 - (stPhase - 1) * 300);
+    // Station A/B Phantom Skytrain docking cycle (pauses at Z=-96 and Z=+96 without opening doors!)
+    const dockCyc = (t % 40) / 40;
+    let sz = -96;
+    if (dockCyc < 0.25) sz = -96;
+    else if (dockCyc < 0.5) sz = -96 + ((dockCyc - 0.25) / 0.25) * 192;
+    else if (dockCyc < 0.75) sz = 96;
+    else sz = 96 - ((dockCyc - 0.75) / 0.25) * 192;
+    stationCar.position.set(-9.4, 0, sz);
+    trainShadow.visible = Math.floor(t / 20) % 2 === 0;
+  });
+}
+
+// Helper: Tall, Gaunt Shadow Humanoid Mesh (used for Entity + Holdroom/Pier Anomalies)
+function createShadowSilhouetteMesh() {
+  const grp = new THREE.Group();
+  const voidMat = new THREE.MeshStandardMaterial({
+    color: 0x020204, roughness: 0.95, metalness: 0.05, emissive: 0x050308, emissiveIntensity: 0.35
+  });
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.14, 1.08, 8), voidMat);
+  torso.position.y = 1.48; grp.add(torso);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), voidMat);
+  head.scale.set(0.88, 1.24, 0.92); head.position.y = 2.18; grp.add(head);
+  // Subtle eerie pinprick eye-glints that catch darkness
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xe6efff });
+  [-0.055, 0.055].forEach(ex => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), eyeMat);
+    eye.position.set(ex, 2.21, 0.145);
+    grp.add(eye);
+  });
+  // Elongated gaunt limbs
+  [-0.28, 0.28].forEach(ax => {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.036, 1.05, 6), voidMat);
+    arm.position.set(ax, 1.32, 0.04); arm.rotation.z = ax > 0 ? -0.09 : 0.09; grp.add(arm);
+  });
+  [-0.11, 0.11].forEach(lx => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.048, 0.98, 6), voidMat);
+    leg.position.set(lx, 0.49, 0); grp.add(leg);
+  });
+  grp.userData.head = head;
+  grp.userData.torso = torso;
+  return grp;
+}
+
+/* ============================================================================
+   14. EXIT 8-STYLE PIER A ANOMALY LOOP CONTROLLER (PURE OBSERVATION!)
+   ============================================================================ */
+const pierAnomalyState = {
+  activeAnomaly: 0,      // 0 = Normal (No anomaly), 1..14 = Distinct environmental anomalies
+  inspectedMid: false,   // True once player walked past Z = 278 inside the loop corridor
+  lastAnomaly: -1,
+  loopCooldown: 0,
+  metalBeepTimer: 0
+};
+
+function setPierGateSigns(stepNum, invertedAnomaly = false) {
+  const gateNum = 14 + Math.min(stepNum, 7);
+  const label = invertedAnomaly ? 'GATE A00' : `GATE A${gateNum}`;
+  const sub = invertedAnomaly ? 'DO NOT BOARD — TURN BACK' : (gateNum >= 21 ? 'FLIGHT SQ 000 — BOARDING' : 'SOUTH PIER — PROCEED TO A21');
+  const tex = makeChangiSignTexture(label, sub, {
+    arrow: invertedAnomaly ? '↓' : '↑',
+    upsideDown: invertedAnomaly,
+    color: invertedAnomaly ? '#ff4444' : '#ffffff',
+    accent: invertedAnomaly ? '#ff2a2a' : '#fccf00',
+    fontSize: 44, subSize: 22
+  });
+  [pierAnomalyRefs.gateSign, pierAnomalyRefs.gateSignFar].forEach(s => {
+    if (!s) return;
+    if (s.faceMat.map) s.faceMat.map.dispose();
+    s.faceMat.map = tex;
+    s.faceMat.emissiveMap = tex;
+    s.faceMat.needsUpdate = true;
+  });
+}
+
+function applyPierAnomaly(anomId) {
+  pierAnomalyState.activeAnomaly = anomId;
+  // Reset all 14 anomaly visuals cleanly first
+  if (pierAnomalyRefs.fwdTrav) pierAnomalyRefs.fwdTrav.dirZ = 1;
+  if (pierAnomalyRefs.floorMesh) pierAnomalyRefs.floorMesh.material = pierAnomalyRefs.normalFloorMat;
+  if (pierAnomalyRefs.holdWatcher) pierAnomalyRefs.holdWatcher.visible = false;
+  if (pierAnomalyRefs.luggageGroup) pierAnomalyRefs.luggageGroup.visible = false;
+  if (pierAnomalyRefs.farStare) pierAnomalyRefs.farStare.visible = false;
+  if (pierAnomalyRefs.anomBridge) pierAnomalyRefs.anomBridge.visible = false;
+  if (pierAnomalyRefs.posterMat) {
+    pierAnomalyRefs.posterMat.map = pierAnomalyRefs.normalPosterTex;
+    pierAnomalyRefs.posterMat.emissiveMap = pierAnomalyRefs.normalPosterTex;
+    pierAnomalyRefs.posterMat.needsUpdate = true;
+  }
+  if (pierAnomalyRefs.seatGroups) pierAnomalyRefs.seatGroups.forEach(sg => { sg.rotation.y = 0; });
+  if (pierAnomalyRefs.metalLeds) pierAnomalyRefs.metalLeds.forEach(m => { if (m) m.emissive.setHex(0x22ff66); });
+  if (pierAnomalyRefs.ceilingLights) pierAnomalyRefs.ceilingLights.forEach(cl => { cl.mat.emissiveIntensity = 1.55; });
+  if (exteriorAnomPlane) exteriorAnomPlane.anomalyRed = false;
+
+  setPierGateSigns(gameState.pierStep, anomId === 2);
+  updateFIDSCanvases(gameState.elapsedSec, anomId === 6);
+
+  // Activate the chosen environmental anomaly (1..14)
+  switch (anomId) {
+    case 1: // Wrong-way forward travellator!
+      if (pierAnomalyRefs.fwdTrav) pierAnomalyRefs.fwdTrav.dirZ = -1;
+      break;
+    case 2: // Upside-down / GATE A00 signage (handled in setPierGateSigns)
+      break;
+    case 3: // Red-strobe / crimson-cabin aircraft outside West glass!
+      if (exteriorAnomPlane) exteriorAnomPlane.anomalyRed = true;
+      break;
+    case 4: // Motionless dark watcher standing inside locked Gate A16 holdroom!
+      if (pierAnomalyRefs.holdWatcher) pierAnomalyRefs.holdWatcher.visible = true;
+      break;
+    case 5: // All rows of airport chairs rotated 180 degrees facing away from tarmac!
+      if (pierAnomalyRefs.seatGroups) pierAnomalyRefs.seatGroups.forEach(sg => { sg.rotation.y = Math.PI; });
+      break;
+    case 6: // Pier FIDS board silently reads "03:00 ERR 00 TURN BACK NOW"
+      break;
+    case 7: // Cascading overhead fluorescent lights extinguish as you walk forward!
+      break;
+    case 8: // 7 identical black unattended suitcases lined down the center carpet!
+      if (pierAnomalyRefs.luggageGroup) pierAnomalyRefs.luggageGroup.visible = true;
+      break;
+    case 9: // Unblinking tall Shadow Figure standing motionless at far end of corridor!
+      if (pierAnomalyRefs.farStare) pierAnomalyRefs.farStare.visible = true;
+      break;
+    case 10: // Carpet loses all warm Changi brown/gold and turns cold dead wet grey!
+      if (pierAnomalyRefs.floorMesh) pierAnomalyRefs.floorMesh.material = pierAnomalyRefs.anomFloorMat;
+      break;
+    case 11: // Empty gate metal detector arch flashes red & beeps rhythmically!
+      if (pierAnomalyRefs.metalLeds) pierAnomalyRefs.metalLeds.forEach(m => { if (m) m.emissive.setHex(0xff1e1e); });
+      break;
+    case 12: // Displaced red-lit aerobridge pressed right up against the concourse glass!
+      if (pierAnomalyRefs.anomBridge) pierAnomalyRefs.anomBridge.visible = true;
+      break;
+    case 13: // Reversed PA chimes & rapid backwards camcorder clock while in Pier A!
+      audio.playChangiChime(true, false);
+      break;
+    case 14: // "Singapore City in Nature" lightbox turns crimson "DO NOT LOOK"!
+      if (pierAnomalyRefs.posterMat) {
+        pierAnomalyRefs.posterMat.map = pierAnomalyRefs.anomPosterTex;
+        pierAnomalyRefs.posterMat.emissiveMap = pierAnomalyRefs.anomPosterTex;
+        pierAnomalyRefs.posterMat.needsUpdate = true;
+      }
+      break;
+  }
+}
+
+function rollNextPierRound() {
+  if (gameState.pierStep >= 7 || gameState.a21Unlocked) {
+    gameState.a21Unlocked = true;
+    gameState.pierStep = 7;
+    applyPierAnomaly(0);
+    unlockA21Barrier();
+    persistSave();
+    return;
+  }
+  // 58% chance of an environmental anomaly (just like Exit 8!), never same twice in a row
+  let next = 0;
+  if (gameState.pierStep === 0 && Math.random() < 0.45) {
+    next = 0; // Give fair baseline comparison often on first step
+  } else if (Math.random() < 0.58) {
+    do { next = 1 + Math.floor(Math.random() * 14); } while (next === pierAnomalyState.lastAnomaly);
+  }
+  pierAnomalyState.lastAnomaly = next;
+  pierAnomalyState.inspectedMid = false;
+  applyPierAnomaly(next);
+}
+
+function unlockA21Barrier() {
+  if (pierAnomalyRefs.a21Barrier) pierAnomalyRefs.a21Barrier.visible = false;
+  if (pierAnomalyRefs.a21BarrierCol) {
+    pierAnomalyRefs.a21BarrierCol.minY = 999;
+    pierAnomalyRefs.a21BarrierCol.maxY = 1000;
+  }
+  setPierGateSigns(7, false);
+}
+
+function updatePierALoop(dt, time) {
+  if (pierAnomalyState.loopCooldown > 0) pierAnomalyState.loopCooldown -= dt;
+  const inLoop = currentZone === 'L2_PIER_A_LOOP';
+
+  // Anomaly 7: Cascading light blackout ahead of player
+  if (pierAnomalyState.activeAnomaly === 7 && inLoop && pierAnomalyRefs.ceilingLights) {
+    pierAnomalyRefs.ceilingLights.forEach(cl => {
+      cl.mat.emissiveIntensity = (cl.z > playerPos.z - 4 && cl.z < playerPos.z + 46) ? 0.02 : 1.55;
+    });
+  }
+  // Anomaly 11: Phantom metal detector chirps
+  if (pierAnomalyState.activeAnomaly === 11 && inLoop) {
+    pierAnomalyState.metalBeepTimer -= dt;
+    if (pierAnomalyState.metalBeepTimer <= 0) {
+      pierAnomalyState.metalBeepTimer = 1.15;
+      audio.playTone(1860, 0.08, 'square', 0.055);
+    }
+  }
+  // Anomaly 9: Far-end figure stares; approaching too close triggers glitch dread!
+  if (pierAnomalyState.activeAnomaly === 9 && inLoop && pierAnomalyRefs.farStare) {
+    const dist = Math.hypot(playerPos.x + 45.5, playerPos.z - 340);
+    if (dist < 14) {
+      glitchBurst = Math.max(glitchBurst, 0.55);
+    }
+  }
+
+  if (!inLoop || gameState.a21Unlocked || pierAnomalyState.loopCooldown > 0) return;
+
+  // Track whether player walked deep enough to inspect the corridor
+  if (playerPos.z > 278) {
+    pierAnomalyState.inspectedMid = true;
+  }
+
+  // FORWARD THRESHOLD (Player walked all the way to Z > 346 -> declares "NO ANOMALY")
+  if (playerPos.z > 346) {
+    const correct = pierAnomalyState.activeAnomaly === 0;
+    if (correct) {
+      gameState.pierStep++;
+      audio.playTone(720, 0.14, 'sine', 0.06);
+    } else {
+      gameState.pierStep = 0;
+      glitchBurst = 0.65;
+      audio.playChangiChime(true, false);
+    }
+    if (gameState.pierStep >= 7) {
+      gameState.a21Unlocked = true;
+      unlockA21Barrier();
+      audio.playChangiChime(false, false);
+      showToast('GATE A21 REACHED — PROCEED TO A380 BOARDING HOLDROOM.', 5000);
+    } else {
+      // Seamless non-Euclidean translate back into corridor start!
+      playerPos.z -= 94;
+      glitchBurst = Math.max(glitchBurst, 0.25);
+      rollNextPierRound();
+    }
+    pierAnomalyState.loopCooldown = 1.2;
+    persistSave();
+  }
+  // TURNBACK THRESHOLD (Player walked past midpoint Z > 278 and deliberately turned back to Z < 248 -> declares "ANOMALY FOUND!")
+  else if (pierAnomalyState.inspectedMid && playerPos.z < 248) {
+    const correct = pierAnomalyState.activeAnomaly !== 0;
+    if (correct) {
+      gameState.pierStep++;
+      audio.playTone(780, 0.14, 'sine', 0.06);
+      // Seamless turnback advance: keep player at corridor vestibule ready to inspect next gate!
+      glitchBurst = 0.22;
+    } else {
+      gameState.pierStep = 0;
+      glitchBurst = 0.55;
+      audio.playChangiChime(true, false);
+    }
+    if (gameState.pierStep >= 7) {
+      gameState.a21Unlocked = true;
+      unlockA21Barrier();
+      showToast('GATE A21 UNLOCKED AHEAD — PROCEED SOUTH TO BOARDING HOLDROOM.', 5000);
+    } else {
+      rollNextPierRound();
+    }
+    pierAnomalyState.loopCooldown = 1.4;
+    persistSave();
+  }
+}
+
+/* ============================================================================
+   15. THE SHADOW ENTITY — MULTI-FLOOR WAYPOINT STALKER AI & JUMPSCARE
+   ============================================================================ */
+// Precomputed Multi-Floor Waypoint Graph spanning B2, L1, L2 Check-in, Transit, Piers A & B, L3, L4!
+const WAYPOINTS = [
+  // L2 Check-in Hall East Promenade (0..4 — clear of Rows 1-11 & Daisy)
+  { x: 41.5, y: 6.0, z: -78, n: [1, 5] },
+  { x: 41.5, y: 6.0, z: -40, n: [0, 2, 10] },
+  { x: 41.5, y: 6.0, z: 9,   n: [1, 3] },
+  { x: 41.5, y: 6.0, z: 40,  n: [2, 4, 12, 6] },
+  { x: 41.5, y: 6.0, z: 72,  n: [3, 21] },
+  // L1 Public Arrival & Baggage Hall (5..9)
+  { x: 45, y: 0.0, z: -44, n: [0, 7] },
+  { x: 45, y: 0.0, z: 56,  n: [3, 8] },
+  { x: 24, y: 0.0, z: -28, n: [5, 8, 9, 17] },
+  { x: 24, y: 0.0, z: 28,  n: [6, 7, 9, 18] },
+  { x: -16, y: 0.0, z: 0,  n: [7, 8, 10, 12] },
+  // L2 Airside Transit Piazza (10..12)
+  { x: -28, y: 6.0, z: -40, n: [1, 9, 11, 13, 19] },
+  { x: -34, y: 6.0, z: 0,   n: [10, 12] },
+  { x: -28, y: 6.0, z: 40,  n: [3, 9, 11, 15, 20] },
+  // Pier B North (13..14)
+  { x: -45, y: 6.0, z: -140, n: [10, 14] },
+  { x: -45, y: 6.0, z: -260, n: [13] },
+  // Pier A South (15..16)
+  { x: -45, y: 6.0, z: 140, n: [12, 16] },
+  { x: -45, y: 6.0, z: 222, n: [15] },
+  // Basement 2 Mall & MRT Tunnel (17..18)
+  { x: 28, y: -8.5, z: -12, n: [7, 18] },
+  { x: 76, y: -8.5, z: 0,   n: [8, 17] },
+  // Level 3 Mezzanine (19..20)
+  { x: -36, y: 12.0, z: -46, n: [10, 20] },
+  { x: -36, y: 12.0, z: 36,  n: [12, 19] },
+  // Level 4 Viewing Mall (21)
+  { x: 24, y: 17.5, z: 60, n: [4] }
+];
+
+const RESPAWN_SPOTS = [
+  { x: 41.5, y: 6.0, z: -68, yaw: 0, name: 'Level 2 Check-in North' },
+  { x: -15, y: 0.0, z: 38, yaw: Math.PI, name: 'Level 1 Baggage Claim' },
+  { x: 16.5, y: -8.5, z: 0, yaw: -Math.PI * 0.5, name: 'Basement 2 ST3PS' },
+  { x: -45, y: 6.0, z: -160, yaw: Math.PI, name: 'North Pier Gate B2' },
+  { x: -44, y: 12.0, z: -16, yaw: 0, name: 'Level 3 Ambassador Hotel Corridor' },
+  { x: 18, y: 17.5, z: 60, yaw: 0, name: 'Level 4 South Viewing Mall' }
+];
+
+const entityMesh = createShadowSilhouetteMesh();
+entityMesh.scale.set(1.08, 1.08, 1.08);
+entityMesh.visible = false;
+scene.add(entityMesh);
+
+const entity = {
+  state: 'DORMANT', // DORMANT | OBSERVE | STALK | PURSUE
+  pos: new THREE.Vector3(-45, 6.0, -140),
+  wpIndex: 13,
+  targetWp: 10,
+  timer: 22,        // First eerie sighting after ~22s of exploration
+  dread: 0,
+  stepTimer: 0,
+  jumpscaring: false
+};
+
+function findNearestWaypoint(pos) {
+  let best = 0, bestD = Infinity;
+  for (let i = 0; i < WAYPOINTS.length; i++) {
+    const w = WAYPOINTS[i];
+    const d = Math.hypot(w.x - pos.x, (w.y - pos.y) * 2.2, w.z - pos.z);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+function nextStepBFS(fromIdx, toIdx) {
+  if (fromIdx === toIdx) return toIdx;
+  const q = [[fromIdx]];
+  const seen = new Set([fromIdx]);
+  while (q.length) {
+    const path = q.shift();
+    const cur = path[path.length - 1];
+    for (const nb of WAYPOINTS[cur].n) {
+      if (nb === toIdx) return path.length > 1 ? path[1] : nb;
+      if (!seen.has(nb)) {
+        seen.add(nb);
+        q.push([...path, nb]);
+      }
+    }
+  }
+  return fromIdx;
+}
+
+function spawnEntityManifestation() {
+  // Never unfairly spawn directly on top of player or mid-Exit 8 loop
+  if (currentZone === 'L2_PIER_A_LOOP' && !gameState.a21Unlocked) {
+    entity.timer = 14;
+    return;
+  }
+  const candidates = WAYPOINTS
+    .map((w, idx) => ({ w, idx, d: Math.hypot(w.x - playerPos.x, (w.y - playerPos.y) * 1.5, w.z - playerPos.z) }))
+    .filter(c => c.d > 26 && c.d < 85);
+  const pick = candidates.length ? candidates[Math.floor(Math.random() * candidates.length)] : { w: WAYPOINTS[11], idx: 11 };
+  entity.pos.set(pick.w.x, pick.w.y, pick.w.z);
+  entity.wpIndex = pick.idx;
+  entity.targetWp = pick.idx;
+  entityMesh.position.copy(entity.pos);
+  entityMesh.visible = true;
+  entity.state = 'OBSERVE';
+  entity.timer = 14 + Math.random() * 10;
+}
+
+function triggerJumpscareAndRespawn() {
+  if (entity.jumpscaring || escaped) return;
+  entity.jumpscaring = true;
+  gameState.deaths++;
+  glitchBurst = 1.0;
+  audio.playJumpscare();
+
+  // Snap camera violently toward the entity's distorted face
+  const dx = entity.pos.x - playerPos.x;
+  const dz = entity.pos.z - playerPos.z;
+  playerYaw = Math.atan2(-dx, -dz);
+  playerPitch = 0.14;
+
+  const vcr = document.getElementById('vcr-fx');
+  const vcrTxt = document.getElementById('vcr-fx-text');
+  vcrTxt.textContent = '';
+  vcr.className = 'jumpscare';
+
+  setTimeout(() => {
+    vcr.className = 'vcr-blue';
+    vcrTxt.textContent = 'STOP // REW << 03:00';
+    entityMesh.visible = false;
+    entity.state = 'DORMANT';
+    entity.dread = 0;
+    entity.timer = 32 + Math.random() * 18;
+
+    // Disorienting respawn elsewhere in Terminal 3 while preserving ALL puzzle/seal discoveries!
+    const spot = RESPAWN_SPOTS[gameState.deaths % RESPAWN_SPOTS.length];
+    playerPos.set(spot.x, spot.y, spot.z);
+    playerYaw = spot.yaw;
+    playerPitch = 0;
+    persistSave();
+  }, 850);
+
+  setTimeout(() => {
+    vcr.className = '';
+    entity.jumpscaring = false;
+    audio.playChangiChime(true, false);
+    const spot = RESPAWN_SPOTS[gameState.deaths % RESPAWN_SPOTS.length];
+    showToast(`PLAYBACK RESUMED — ${spot.name.toUpperCase()}`, 4200);
+  }, 2150);
+}
+
+function updateEntityAI(dt, time) {
+  if (entity.jumpscaring || escaped) return;
+
+  if (entity.state === 'DORMANT') {
+    entity.dread = Math.max(0, entity.dread - dt * 0.6);
+    entity.timer -= dt;
+    if (entity.timer <= 0) spawnEntityManifestation();
+    return;
+  }
+
+  const dx = playerPos.x - entity.pos.x;
+  const dy = playerPos.y - entity.pos.y;
+  const dz = playerPos.z - entity.pos.z;
+  const dist3D = Math.hypot(dx, dy, dz);
+  const sameFloor = Math.abs(dy) < 2.2;
+
+  // Check whether player is looking toward Entity
+  const forwardX = -Math.sin(playerYaw);
+  const forwardZ = -Math.cos(playerYaw);
+  const toEntLen = Math.hypot(dx, dz) || 1;
+  const lookDot = (-dx / toEntLen) * forwardX + (-dz / toEntLen) * forwardZ;
+  const playerSeesEntity = lookDot > 0.62 && dist3D < 56;
+
+  // Rotate entity smoothly toward player + subtle uncanny head jitter
+  entityMesh.rotation.y = Math.atan2(dx, dz);
+  if (entityMesh.userData.head) {
+    entityMesh.userData.head.rotation.z = Math.sin(time * 9.5) * 0.08 + (entity.state === 'PURSUE' ? Math.sin(time * 32) * 0.14 : 0);
+  }
+
+  // Dread intensity scales tightly with distance & state
+  const targetDread = Math.max(0, Math.min(1, 1.0 - (dist3D - 4) / 34)) * (entity.state === 'PURSUE' ? 1.0 : 0.62);
+  entity.dread += (targetDread - entity.dread) * Math.min(1, dt * 3.5);
+
+  if (entity.state === 'OBSERVE') {
+    entity.timer -= dt;
+    if ((playerSeesEntity && dist3D < 36) || dist3D < 18) {
+      entity.state = 'STALK';
+      entity.timer = 18;
+      glitchBurst = Math.max(glitchBurst, 0.35);
+    } else if (entity.timer <= 0) {
+      entity.state = 'STALK';
+      entity.timer = 20;
+    }
+  } else if (entity.state === 'STALK' || entity.state === 'PURSUE') {
+    if (sameFloor && dist3D < 26) {
+      entity.state = 'PURSUE';
+    }
+    entity.timer -= dt;
+    if (entity.timer <= 0 && dist3D > 28) {
+      // Vanishes behind pillar and relocates cleanly
+      entityMesh.visible = false;
+      entity.state = 'DORMANT';
+      entity.timer = 26 + Math.random() * 24;
+      return;
+    }
+
+    const speed = entity.state === 'PURSUE' ? (currentZone === 'L2_PIER_A_LOOP' ? 4.4 : 4.1) : 2.35;
+    if (sameFloor && dist3D < 18) {
+      // Direct glide/stalk toward player on same floor
+      const nx = dx / toEntLen, nz = dz / toEntLen;
+      entity.pos.x += nx * speed * dt;
+      entity.pos.z += nz * speed * dt;
+    } else {
+      // Multi-floor graph pathing along waypoints!
+      const pWp = findNearestWaypoint(playerPos);
+      const tWp = WAYPOINTS[entity.targetWp];
+      const wdx = tWp.x - entity.pos.x, wdy = tWp.y - entity.pos.y, wdz = tWp.z - entity.pos.z;
+      const wd = Math.hypot(wdx, wdy, wdz);
+      if (wd < 1.5) {
+        entity.wpIndex = entity.targetWp;
+        entity.targetWp = nextStepBFS(entity.wpIndex, pWp);
+      } else {
+        entity.pos.x += (wdx / wd) * speed * dt;
+        entity.pos.y += (wdy / wd) * speed * dt;
+        entity.pos.z += (wdz / wd) * speed * dt;
+      }
+    }
+    entityMesh.position.set(entity.pos.x, entity.pos.y + Math.abs(Math.sin(time * 7)) * 0.08, entity.pos.z);
+
+    // Heavy distorted footsteps when close
+    entity.stepTimer -= dt;
+    if (entity.stepTimer <= 0 && dist3D < 24) {
+      entity.stepTimer = entity.state === 'PURSUE' ? 0.36 : 0.62;
+      audio.playTone(62 + Math.random() * 14, 0.12, 'triangle', 0.14 * (1 - dist3D / 26));
+    }
+
+    // CAPTURE -> JUMPSCARE!
+    if (dist3D < 1.55) {
+      triggerJumpscareAndRespawn();
+    }
+  }
+}
+
+/* ============================================================================
+   16. PLAYER PHYSICS, FLOOR/RAMP/TRAVELLATOR SOLVER & ZONE PVS CULLING
+   ============================================================================ */
+const playerPos = new THREE.Vector3(gameState.pos.x, gameState.pos.y, gameState.pos.z);
+let playerYaw = gameState.yaw;
+let playerPitch = gameState.pitch;
+let currentZone = 'L2_CHECKIN';
+let currentSurface = 'terrazzo';
+let headBob = 0;
+let glitchBurst = 0;
+let escaped = false;
+const PLAYER_RADIUS = 0.44;
+const EYE_HEIGHT = 1.68;
+
+function sampleSupportSurface(x, z, curY) {
+  let best = null;
+  let bestDiff = Infinity;
+
+  // Check escalators / ramps first (seamless smooth Y interpolation!)
+  for (let i = 0; i < ramps.length; i++) {
+    const r = ramps[i];
+    if (x >= r.minX - 0.15 && x <= r.maxX + 0.15 && z >= r.minZ - 0.25 && z <= r.maxZ + 0.25) {
+      const f = Math.max(0, Math.min(1, (z - r.minZ) / (r.maxZ - r.minZ)));
+      const ry = r.y0 + (r.y1 - r.y0) * f;
+      const diff = Math.abs(ry - curY);
+      if (diff < 1.45 && diff < bestDiff) {
+        bestDiff = diff;
+        best = { y: ry, surface: r.surface, zone: r.zone, onRamp: true };
+      }
+    }
+  }
+  // Check horizontal floor slabs
+  for (let i = 0; i < floors.length; i++) {
+    const fl = floors[i];
+    if (x >= fl.minX && x <= fl.maxX && z >= fl.minZ && z <= fl.maxZ) {
+      const diff = Math.abs(fl.y - curY);
+      if (diff < 1.35 && diff < bestDiff) {
+        bestDiff = diff;
+        best = { y: fl.y, surface: fl.surface, zone: fl.zone, onRamp: false };
+      }
+    }
+  }
+  return best;
+}
+
+function resolveWallColliders(x, y, z) {
+  let nx = x, nz = z;
+  const pMinY = y + 0.25;
+  const pMaxY = y + 1.85;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < colliders.length; i++) {
+      const c = colliders[i];
+      if (pMaxY <= c.minY || pMinY >= c.maxY) continue;
+      const cx = Math.max(c.minX, Math.min(nx, c.maxX));
+      const cz = Math.max(c.minZ, Math.min(nz, c.maxZ));
+      const dx = nx - cx;
+      const dz = nz - cz;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < PLAYER_RADIUS * PLAYER_RADIUS) {
+        const d = Math.sqrt(d2);
+        if (d > 0.0001) {
+          const push = PLAYER_RADIUS - d;
+          nx += (dx / d) * push;
+          nz += (dz / d) * push;
+        } else {
+          // Fallback push out of nearest face
+          const dL = Math.abs(nx - c.minX), dR = Math.abs(c.maxX - nx);
+          const dN = Math.abs(nz - c.minZ), dS = Math.abs(c.maxZ - nz);
+          const m = Math.min(dL, dR, dN, dS);
+          if (m === dL) nx = c.minX - PLAYER_RADIUS;
+          else if (m === dR) nx = c.maxX + PLAYER_RADIUS;
+          else if (m === dN) nz = c.minZ - PLAYER_RADIUS;
+          else nz = c.maxZ + PLAYER_RADIUS;
+        }
+      }
+    }
+  }
+  return { x: nx, z: nz };
+}
+
+function updateZoneVisibility(zone) {
+  if (!ZONE_PVS[zone]) return;
+  currentZone = zone;
+  const activeSet = ZONE_PVS[zone];
+  Object.keys(ZONES).forEach(k => {
+    ZONES[k].visible = activeSet.includes(k);
+  });
+  if (!gameState.discoveredZones.includes(zone)) {
+    gameState.discoveredZones.push(zone);
+  }
+  const meta = ZONE_LABELS[zone];
+  if (meta) {
+    document.getElementById('vhs-floor-readout').textContent = `TERMINAL 3 // ${meta[0]}`;
+    document.getElementById('vhs-zone-readout').textContent = meta[1];
+  }
+}
+
+/* ============================================================================
+   17. IPAD STATIONARY DUAL-ZONE TOUCH CONTROLS + DESKTOP FALLBACK + UI
+   ============================================================================ */
+let isPlaying = false;
+let sprintToggle = false;
+const moveInput = { x: 0, y: 0 };
+const keysDown = new Set();
+
+const touchLayer = document.getElementById('touch-layer');
+const stickBase = document.getElementById('stick-base');
+const stickKnob = document.getElementById('stick-knob');
+const btnInteract = document.getElementById('btn-interact');
+const interactLabel = document.getElementById('interact-label');
+const reticle = document.getElementById('reticle');
+const btnFlash = document.getElementById('btn-flashlight');
+const btnSprint = document.getElementById('btn-sprint');
+const btnVhs = document.getElementById('btn-vhs');
+
+let stickTouchId = null;
+let stickOrigin = { x: 107, y: window.innerHeight - 117 };
+let lookTouchId = null;
+let lookLast = { x: 0, y: 0 };
+const STICK_MAX_R = 52;
+
+function resetStickVisual() {
+  stickKnob.style.transform = 'translate3d(0px, 0px, 0px)';
+  stickBase.style.left = '';
+  stickBase.style.top = '';
+  stickBase.style.bottom = '';
+  moveInput.x = 0;
+  moveInput.y = 0;
+}
+
+touchLayer.addEventListener('pointerdown', e => {
+  if (!isPlaying) return;
+  e.preventDefault();
+  audio.unlock();
+  const halfW = window.innerWidth * 0.48;
+  if (e.clientX < halfW && stickTouchId === null && e.pointerType !== 'mouse') {
+    stickTouchId = e.pointerId;
+    stickOrigin = { x: e.clientX, y: e.clientY };
+    stickBase.style.left = `${e.clientX - 63}px`;
+    stickBase.style.top = `${e.clientY - 63}px`;
+    stickBase.style.bottom = 'auto';
+    touchLayer.setPointerCapture(e.pointerId);
+  } else if (lookTouchId === null) {
+    lookTouchId = e.pointerId;
+    lookLast = { x: e.clientX, y: e.clientY };
+    touchLayer.setPointerCapture(e.pointerId);
+  }
+}, { passive: false });
+
+touchLayer.addEventListener('pointermove', e => {
+  if (!isPlaying) return;
+  if (e.pointerId === stickTouchId) {
+    e.preventDefault();
+    const dx = e.clientX - stickOrigin.x;
+    const dy = e.clientY - stickOrigin.y;
+    const dist = Math.hypot(dx, dy);
+    const clamped = Math.min(dist, STICK_MAX_R);
+    const ang = Math.atan2(dy, dx);
+    const kx = Math.cos(ang) * clamped;
+    const ky = Math.sin(ang) * clamped;
+    stickKnob.style.transform = `translate3d(${kx}px, ${ky}px, 0px)`;
+    moveInput.x = kx / STICK_MAX_R;
+    moveInput.y = -ky / STICK_MAX_R;
+  } else if (e.pointerId === lookTouchId) {
+    e.preventDefault();
+    const dx = e.clientX - lookLast.x;
+    const dy = e.clientY - lookLast.y;
+    lookLast = { x: e.clientX, y: e.clientY };
+    const sens = 0.0044 * gameState.settings.sens;
+    playerYaw -= dx * sens;
+    playerPitch = Math.max(-1.38, Math.min(1.38, playerPitch - dy * sens));
+  }
+}, { passive: false });
+
+function endPointer(e) {
+  if (e.pointerId === stickTouchId) {
+    stickTouchId = null;
+    resetStickVisual();
+  }
+  if (e.pointerId === lookTouchId) {
+    lookTouchId = null;
+  }
+}
+touchLayer.addEventListener('pointerup', endPointer);
+touchLayer.addEventListener('pointercancel', endPointer);
+
+// Desktop Keyboard + Optional Pointer Lock fallback for effortless PC/Mac testing
+window.addEventListener('keydown', e => {
+  keysDown.add(e.code);
+  if (!isPlaying) return;
+  if (e.code === 'KeyF') toggleFlashlight();
+  if (e.code === 'KeyE') triggerActiveInteractable();
+  if (e.code === 'KeyV') toggleVHSHud();
+});
+window.addEventListener('keyup', e => keysDown.delete(e.code));
+
+// Minimal Ergonomic HUD Buttons
+function toggleFlashlight() {
+  audio.unlock();
+  if (!gameState.flashlightOn && gameState.battery <= 0.06) {
+    audio.playTone(180, 0.08, 'square', 0.06);
+    showToast('Flashlight battery depleted — allow trickle recharge or use Check-in Charging Point.');
+    return;
+  }
+  gameState.flashlightOn = !gameState.flashlightOn;
+  btnFlash.classList.toggle('on', gameState.flashlightOn);
+  audio.playTone(gameState.flashlightOn ? 920 : 580, 0.045, 'square', 0.07);
+}
+function toggleVHSHud() {
+  gameState.settings.vhsHud = !gameState.settings.vhsHud;
+  document.getElementById('vhs-hud').classList.toggle('hidden', !gameState.settings.vhsHud);
+  btnVhs.classList.toggle('on', gameState.settings.vhsHud);
+  persistSave();
+}
+btnFlash.addEventListener('click', toggleFlashlight);
+btnVhs.addEventListener('click', toggleVHSHud);
+btnSprint.addEventListener('click', () => {
+  sprintToggle = !sprintToggle;
+  btnSprint.classList.toggle('on', sprintToggle);
+});
+
+let activeInteractable = null;
+function triggerActiveInteractable() {
+  if (activeInteractable) activeInteractable.onInteract();
+}
+btnInteract.addEventListener('click', triggerActiveInteractable);
+
+// Toast Helper
+let toastTimer = null;
+function showToast(msg, duration = 3800) {
+  const el = document.getElementById('world-toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+// Settings Modal Wiring
+const settingsModal = document.getElementById('settings-modal');
+document.getElementById('btn-settings').addEventListener('click', () => {
+  document.getElementById('set-sens').value = gameState.settings.sens;
+  document.getElementById('set-vol').value = gameState.settings.vol;
+  document.getElementById('set-gfx').value = gameState.settings.gfx;
+  document.getElementById('set-vhs-fx').value = gameState.settings.vhsFx;
+  const openSeals = gameState.seals.filter(Boolean).length;
+  document.getElementById('save-stats').textContent = `Seals ${openSeals}/3 | Zones ${gameState.discoveredZones.length}/9 | Deaths ${gameState.deaths}`;
+  settingsModal.classList.add('open');
+});
+document.getElementById('btn-close-settings').addEventListener('click', () => {
+  settingsModal.classList.remove('open');
+  persistSave();
+});
+document.getElementById('set-sens').addEventListener('input', e => { gameState.settings.sens = parseFloat(e.target.value); });
+document.getElementById('set-vol').addEventListener('input', e => {
+  gameState.settings.vol = parseFloat(e.target.value);
+  audio.setVolume(gameState.settings.vol);
+});
+document.getElementById('set-gfx').addEventListener('change', e => {
+  gameState.settings.gfx = e.target.value;
+  applyGraphicsQuality();
+  persistSave();
+});
+document.getElementById('set-vhs-fx').addEventListener('change', e => {
+  gameState.settings.vhsFx = e.target.value;
+  applyGraphicsQuality();
+  persistSave();
+});
+document.getElementById('btn-reset-pos').addEventListener('click', () => {
+  playerPos.set(41.5, 6.0, -9.0);
+  playerYaw = Math.PI * 0.5;
+  playerPitch = 0;
+  settingsModal.classList.remove('open');
+  showToast('Returned to Level 2 Departure Check-in Hall.');
+  persistSave();
+});
+document.getElementById('btn-reset-save').addEventListener('click', () => {
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+});
+
+// Splash & Escape Ending Buttons
+document.getElementById('btn-enter').addEventListener('click', () => {
+  audio.unlock();
+  document.getElementById('splash-screen').style.display = 'none';
+  isPlaying = true;
+  audio.playChangiChime(false, true);
+});
+document.getElementById('btn-play-again').addEventListener('click', () => {
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+});
+
+/* ============================================================================
+   18. WORLD INITIALIZATION & MAIN 60 FPS SIMULATION LOOP
+   ============================================================================ */
+buildRoofAndColumns();
+buildLevel2CheckIn();
+buildLevel1ArrivalAndBaggage();
+buildBasement2();
+buildLevel2Transit();
+buildConcoursePierB();
+buildConcoursePierA();
+buildLevel3Mezzanine();
+buildLevel4ViewingMall();
+buildExteriorWorld();
+
+// Restore persistent visual states cleanly
+if (gameState.a21Unlocked) unlockA21Barrier();
+else rollNextPierRound();
+updateA21SealLamps();
+updateFIDSCanvases(gameState.elapsedSec, pierAnomalyState.activeAnomaly === 6);
+updateMediaScreen(gameState.elapsedSec);
+btnFlash.classList.toggle('on', gameState.flashlightOn);
+document.getElementById('vhs-hud').classList.toggle('hidden', !gameState.settings.vhsHud);
+btnVhs.classList.toggle('on', gameState.settings.vhsHud);
+
+const safeStart = resolveWallColliders(playerPos.x, playerPos.y, playerPos.z);
+playerPos.x = safeStart.x; playerPos.z = safeStart.z;
+const initSurf = sampleSupportSurface(playerPos.x, playerPos.z, playerPos.y);
+updateZoneVisibility(initSurf ? initSurf.zone : 'L2_CHECKIN');
+document.getElementById('load-status').textContent = 'Terminal 3 Ready (5 Floors • Offline Save Active)';
+
+// Auto-save safely on Safari backgrounding / tab close
+window.addEventListener('pagehide', persistSave);
+document.addEventListener('visibilitychange', () => { if (document.hidden) persistSave(); });
+
+let lastTs = performance.now();
+let fidsTimer = 0;
+let saveTimer = 0;
+const flashSmoothDir = new THREE.Vector3(0, 0, -1);
+
+function updateLightPool(time) {
+  const activeZones = ZONE_PVS[currentZone] || [];
+  const scored = [];
+  for (let i = 0; i < lightAnchors.length; i++) {
+    const a = lightAnchors[i];
+    if (!activeZones.includes(a.zone)) continue;
+    const dx = a.x - playerPos.x;
+    const dy = (a.y - (playerPos.y + 1.5)) * 1.4;
+    const dz = a.z - playerPos.z;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 < 3600) scored.push({ a, d2 });
+  }
+  scored.sort((u, v) => u.d2 - v.d2);
+
+  for (let i = 0; i < LIGHT_POOL_SIZE; i++) {
+    const pl = lightPool[i];
+    if (i < scored.length) {
+      const { a, d2 } = scored[i];
+      pl.visible = true;
+      pl.position.set(a.x, a.y, a.z);
+      pl.color.setHex(a.color);
+      pl.distance = a.distance;
+      let flick = 1.0;
+      if (a.flickerRate > 0) {
+        const w = Math.sin(time * 24 + a.seed) * Math.sin(time * 7.3 + a.seed * 2);
+        if (w > 0.72) flick = 0.22;
+      }
+      // Entity dims nearby overhead lights subtly as it approaches!
+      if (entity.state !== 'DORMANT') {
+        const ed = Math.hypot(a.x - entity.pos.x, a.z - entity.pos.z);
+        if (ed < 14) flick *= 0.28 + 0.72 * (ed / 14);
+      }
+      const distFade = Math.max(0, 1.0 - Math.sqrt(d2) / 60);
+      pl.intensity = a.intensity * flick * (0.45 + 0.55 * distFade);
+    } else {
+      pl.visible = false;
+      pl.intensity = 0;
+    }
+  }
+}
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTs) * 0.001);
+  lastTs = now;
+  const elapsed = now * 0.001;
+
+  if (isPlaying && !escaped) {
+    gameState.elapsedSec += dt;
+
+    // 1. Movement input (Touch Virtual Thumbstick + Keyboard WASD)
+    let ix = moveInput.x;
+    let iy = moveInput.y;
+    if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) iy += 1;
+    if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) iy -= 1;
+    if (keysDown.has('KeyA') || keysDown.has('ArrowLeft')) ix -= 1;
+    if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) ix += 1;
+    const mag = Math.hypot(ix, iy);
+    if (mag > 1) { ix /= mag; iy /= mag; }
+
+    const sprinting = sprintToggle || keysDown.has('ShiftLeft') || keysDown.has('ShiftRight');
+    const baseSpeed = sprinting ? 6.2 : 3.7;
+    const sinY = Math.sin(playerYaw);
+    const cosY = Math.cos(playerYaw);
+    let vx = (-sinY * iy + cosY * ix) * baseSpeed;
+    let vz = (-cosY * iy - sinY * ix) * baseSpeed;
+
+    // 2. Active Travellator Conveyor Propulsion & Belt UV Motion
+    let onTravellator = false;
+    for (let i = 0; i < travellators.length; i++) {
+      const tr = travellators[i];
+      if (tr.mat) tr.mat.map.offset.y -= dt * 0.85 * tr.dirZ;
+      if (Math.abs(playerPos.y - tr.y) < 0.7 &&
+          playerPos.x >= tr.minX && playerPos.x <= tr.maxX &&
+          playerPos.z >= tr.minZ && playerPos.z <= tr.maxZ) {
+        vx += tr.dirX * tr.speed;
+        vz += tr.dirZ * tr.speed;
+        onTravellator = true;
+      }
+    }
+
+    // 3. Apply horizontal movement + wall AABB sliding + floor/ramp elevation resolution
+    if (!entity.jumpscaring) {
+      const candX = playerPos.x + vx * dt;
+      const candZ = playerPos.z + vz * dt;
+      const resolved = resolveWallColliders(candX, playerPos.y, candZ);
+      const surf = sampleSupportSurface(resolved.x, resolved.z, playerPos.y);
+      if (surf) {
+        playerPos.x = resolved.x;
+        playerPos.z = resolved.z;
+        playerPos.y += (surf.y - playerPos.y) * Math.min(1, dt * 16);
+        currentSurface = onTravellator ? 'metal' : surf.surface;
+        if (surf.zone !== currentZone) updateZoneVisibility(surf.zone);
+      } else {
+        // Try sliding along X or Z independently so player glides smoothly along floor edges
+        const surfX = sampleSupportSurface(resolved.x, playerPos.z, playerPos.y);
+        const surfZ = sampleSupportSurface(playerPos.x, resolved.z, playerPos.y);
+        if (surfX) { playerPos.x = resolved.x; playerPos.y = surfX.y; }
+        else if (surfZ) { playerPos.z = resolved.z; playerPos.y = surfZ.y; }
+      }
+    }
+
+    // 4. Footsteps & subtle walking headbob
+    const moveSpd = Math.hypot(ix, iy) * baseSpeed;
+    if (moveSpd > 0.35 && !entity.jumpscaring) {
+      const freq = sprinting ? 10.5 : 7.2;
+      headBob += dt * freq;
+      audio.stepAccum += dt * (sprinting ? 2.6 : 1.75);
+      if (audio.stepAccum >= 1.0) {
+        audio.stepAccum = 0;
+        audio.playFootstep(currentSurface, sprinting);
+      }
+    } else {
+      headBob += dt * 1.2;
+    }
+
+    // 5. Escape Victory Trigger: Walking down Gate A21 A380 Aerobridge Tunnel (X < -75, Z: 376..384)!
+    if (playerPos.x < -75 && playerPos.z > 375 && playerPos.z < 385 && Math.abs(playerPos.y - 6.0) < 1.5) {
+      escaped = true;
+      audio.playChangiChime(false, false);
+      const mins = Math.floor(gameState.elapsedSec / 60);
+      const secs = Math.floor(gameState.elapsedSec % 60);
+      document.getElementById('ending-summary').textContent =
+        `You unlocked all 3 Terminal 3 lockdown seals, survived Pier A's anomalies, and boarded Flight SQ 000 at Gate A21 in ${mins}m ${secs}s (${gameState.deaths} captures).`;
+      document.getElementById('ending-screen').classList.add('open');
+      persistSave();
+    }
+
+    // 6. Bonus Flashlight Battery Slow Drain & Passive Trickle Recharge
+    if (gameState.flashlightOn) {
+      gameState.battery = Math.max(0, gameState.battery - dt * 0.0036); // ~4.6 minutes continuous burn
+      if (gameState.battery <= 0) {
+        gameState.flashlightOn = false;
+        btnFlash.classList.remove('on');
+        audio.playTone(210, 0.1, 'square', 0.06);
+      }
+    } else {
+      gameState.battery = Math.min(1, gameState.battery + dt * 0.0014); // Gentle trickle recovery while off
+    }
+    const lowFlicker = (gameState.battery < 0.18 && Math.sin(elapsed * 29) > 0.55) ? 0.3 : 1.0;
+    const dreadFlicker = (entity.dread > 0.45 && Math.sin(elapsed * 37) > 0.6) ? 0.25 : 1.0;
+    flashlight.intensity = gameState.flashlightOn ? (3.3 * (0.4 + 0.6 * gameState.battery) * lowFlicker * dreadFlicker) : 0;
+
+    // Update battery UI bars
+    const bPct = Math.round(gameState.battery * 100);
+    document.getElementById('vhs-batt-pct').textContent = `${bPct}%`;
+    const bFill = document.getElementById('vhs-batt-fill');
+    bFill.style.width = `${bPct}%`;
+    bFill.style.backgroundColor = bPct < 20 ? '#ff4444' : bPct < 45 ? '#fccf00' : '#8fffa8';
+    document.getElementById('flash-mini-fill').style.width = `${bPct}%`;
+
+    // 7. Contextual Interactable Ray/Proximity Detection
+    let bestInt = null, bestScore = Infinity;
+    const lookX = -Math.sin(playerYaw) * Math.cos(playerPitch);
+    const lookZ = -Math.cos(playerYaw) * Math.cos(playerPitch);
+    for (let i = 0; i < interactables.length; i++) {
+      const it = interactables[i];
+      const dx = it.x - playerPos.x, dy = it.y - (playerPos.y + 1.2), dz = it.z - playerPos.z;
+      const d = Math.hypot(dx, dy, dz);
+      if (d <= it.radius) {
+        const horiz = Math.hypot(dx, dz) || 1;
+        const dot = (dx / horiz) * lookX + (dz / horiz) * lookZ;
+        if (dot > 0.35 || d < 2.1) {
+          const score = d - dot * 1.5;
+          if (score < bestScore) { bestScore = score; bestInt = it; }
+        }
+      }
+    }
+    activeInteractable = bestInt;
+    if (bestInt) {
+      interactLabel.textContent = bestInt.label();
+      btnInteract.classList.add('visible');
+      reticle.classList.add('active');
+    } else {
+      btnInteract.classList.remove('visible');
+      reticle.classList.remove('active');
+    }
+
+    // 8. Update Pier A Exit 8 Loop, Entity AI, Audio & Dynamic Displays
+    updatePierALoop(dt, elapsed);
+    updateEntityAI(dt, elapsed);
+
+    const nearWindow = Math.abs(playerPos.x + 58) < 12 || Math.abs(playerPos.x - 52) < 12 || playerPos.x > 52;
+    audio.update(dt, entity.dread, onTravellator, nearWindow, pierAnomalyState.activeAnomaly === 13);
+
+    // Update Camcorder 03:XX AM Clock (runs backwards during Pier A Anomaly 13!)
+    const anomRevClock = currentZone === 'L2_PIER_A_LOOP' && pierAnomalyState.activeAnomaly === 13;
+    const dispSec = anomRevClock ? Math.max(0, 3599 - Math.floor(gameState.elapsedSec * 7) % 3600) : Math.floor(gameState.elapsedSec);
+    const mm = String(Math.floor((dispSec % 3600) / 60)).padStart(2, '0');
+    const ss = String(dispSec % 60).padStart(2, '0');
+    document.getElementById('vhs-clock').textContent = anomRevClock ? `02:${mm}:${ss} AM` : `03:${mm}:${ss} AM`;
+
+    fidsTimer += dt;
+    if (fidsTimer >= 2.0) {
+      fidsTimer = 0;
+      updateFIDSCanvases(gameState.elapsedSec, pierAnomalyState.activeAnomaly === 6);
+      updateMediaScreen(gameState.elapsedSec);
+    }
+
+    saveTimer += dt;
+    if (saveTimer >= 3.0) {
+      saveTimer = 0;
+      gameState.pos.x = playerPos.x;
+      gameState.pos.y = playerPos.y;
+      gameState.pos.z = playerPos.z;
+      gameState.yaw = playerYaw;
+      gameState.pitch = playerPitch;
+      persistSave();
+    }
+  }
+
+  // Camera & Smooth Flashlight Positioning
+  const bobY = isPlaying && !entity.jumpscaring ? Math.sin(headBob) * (Math.hypot(moveInput.x, moveInput.y) > 0.1 || keysDown.size > 0 ? 0.045 : 0.008) : 0;
+  camera.position.set(playerPos.x, playerPos.y + EYE_HEIGHT + bobY, playerPos.z);
+  camera.rotation.set(playerPitch, playerYaw, 0, 'YXZ');
+
+  const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  flashSmoothDir.lerp(camDir, Math.min(1, dt * 11));
+  flashlight.position.copy(camera.position).addScaledVector(flashSmoothDir, 0.22);
+  flashlight.position.y -= 0.14;
+  flashTarget.position.copy(flashlight.position).addScaledVector(flashSmoothDir, 10);
+
+  // World Animations & Pooled Local Lighting
+  for (let i = 0; i < animatedObjects.length; i++) animatedObjects[i](elapsed, dt);
+  updateLightPool(elapsed);
+
+  // VHS Shader Uniforms
+  glitchBurst = Math.max(0, glitchBurst - dt * 1.4);
+  if (vhsPass) {
+    vhsPass.uniforms.uTime.value = elapsed;
+    vhsPass.uniforms.uDread.value = entity.dread;
+    vhsPass.uniforms.uGlitchBurst.value = glitchBurst;
+  }
+
+  composer.render();
+}
+
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
