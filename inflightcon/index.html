@@ -3,43 +3,102 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+
+  <!-- iOS Web App Meta Tags: Enables "Add to Home Screen" for a native, non-refreshing EFB experience -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>EFB In-Flight Contingency &amp; Weather Deviation Briefing</title>
+  <meta name="apple-mobile-web-app-title" content="Inflight Brief">
+  <meta name="format-detection" content="telephone=no">
+
+  <title>In-Flight Contingency &amp; Weather Deviation Briefing</title>
+
   <style>
     /* ==========================================================================
-       1. DESIGN TOKENS & BASE RESET (AVIATION EFB DARK COCKPIT THEME)
+       1. DESIGN TOKENS — DAY MODE (AIRLINE BLUE) & COCKPIT NIGHT MODE (DEFAULT)
        ========================================================================== */
     :root {
-      --bg-app: #0b111b;
-      --bg-panel: #131c2b;
-      --bg-panel-alt: #182336;
-      --bg-input: #0e1624;
-      --border-subtle: #243247;
-      --border-strong: #334866;
+      /* Day Mode Palette */
+      --bg-app: #f1f5f9;
+      --bg-header: rgba(255, 255, 255, 0.95);
+      --bg-panel: #ffffff;
+      --bg-panel-alt: #f8fafc;
+      --bg-input: #ffffff;
+      --border-subtle: #dbe4ef;
+      --border-strong: #b8c7db;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent: #00529b;
+      --accent-hover: #003d73;
+      --accent-bg: rgba(0, 82, 155, 0.10);
+      --accent-border: rgba(0, 82, 155, 0.35);
+
+      --amber: #b45309;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(217, 119, 6, 0.45);
+
+      --red: #dc2626;
+      --red-bg: rgba(239, 68, 68, 0.11);
+      --red-border: rgba(220, 38, 38, 0.45);
+
+      --emerald: #047857;
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(5, 150, 105, 0.45);
+
+      --indigo: #4338ca;
+      --indigo-bg: rgba(99, 102, 241, 0.12);
+      --indigo-border: rgba(79, 70, 229, 0.4);
+
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+      --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.18);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    body.night-mode {
+      /* Cockpit Night Mode Palette (Low-Glare Navy/Slate) */
+      --bg-app: #0a101a;
+      --bg-header: rgba(12, 19, 31, 0.96);
+      --bg-panel: #121b2b;
+      --bg-panel-alt: #182438;
+      --bg-input: #0d1522;
+      --border-subtle: #24334a;
+      --border-strong: #354b6b;
 
       --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
 
-      --cyan: #38bdf8;
-      --cyan-bg: rgba(56, 189, 248, 0.14);
-      --amber: #f59e0b;
+      --accent: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --accent-bg: rgba(56, 189, 248, 0.14);
+      --accent-border: rgba(56, 189, 248, 0.45);
+
+      --amber: #fbbf24;
       --amber-bg: rgba(245, 158, 11, 0.15);
-      --red: #ef4444;
+      --amber-border: rgba(245, 158, 11, 0.5);
+
+      --red: #f87171;
       --red-bg: rgba(239, 68, 68, 0.16);
-      --emerald: #10b981;
+      --red-border: rgba(239, 68, 68, 0.55);
+
+      --emerald: #34d399;
       --emerald-bg: rgba(16, 185, 129, 0.15);
-      --indigo: #818cf8;
-      --indigo-bg: rgba(129, 140, 248, 0.15);
+      --emerald-border: rgba(16, 185, 129, 0.5);
 
-      --radius-sm: 8px;
-      --radius-md: 12px;
-      --radius-lg: 16px;
-      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.55);
+      --indigo: #a5b4fc;
+      --indigo-bg: rgba(129, 140, 248, 0.16);
+      --indigo-border: rgba(129, 140, 248, 0.45);
 
-      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.65);
     }
 
     *, *::before, *::after {
@@ -50,33 +109,36 @@
     html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      min-height: 100%;
       background-color: var(--bg-app);
       color: var(--text-primary);
       font-family: var(--font-sans);
       font-size: 15px;
       line-height: 1.45;
-      min-height: 100%;
-      overscroll-behavior-y: contain;
+      /* Critical iPadOS Safari pull-to-refresh prevention */
+      overscroll-behavior-y: none;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
       -webkit-text-size-adjust: 100%;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    button, input {
+    button, input, select {
       font-family: inherit;
       color: inherit;
     }
 
-    .hidden {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
 
     /* ==========================================================================
-       2. TOP STATUS & CONTROL HEADER
+       2. TOP HEADER & CONTROLS
        ========================================================================== */
     .efb-header {
       position: sticky;
       top: 0;
       z-index: 100;
-      background: rgba(11, 17, 27, 0.94);
+      background: var(--bg-header);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border-subtle);
@@ -84,7 +146,7 @@
     }
 
     .header-inner {
-      max-width: 1600px;
+      max-width: 1640px;
       margin: 0 auto;
       display: flex;
       flex-wrap: wrap;
@@ -93,40 +155,41 @@
       gap: 10px 14px;
     }
 
-    .brand-block {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 240px;
-    }
-
-    .brand-title-row {
+    .brand-group {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       flex-wrap: wrap;
     }
 
-    .brand-title {
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-bg);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
       margin: 0;
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 800;
       letter-spacing: -0.01em;
-      color: var(--text-primary);
+      line-height: 1.2;
     }
 
-    .airac-badge {
+    .brand-sub {
       font-size: 11px;
-      font-weight: 700;
-      color: var(--amber);
-      background: var(--amber-bg);
-      border: 1px solid rgba(245, 158, 11, 0.45);
-      padding: 2px 8px;
-      border-radius: 999px;
-      white-space: nowrap;
+      color: var(--text-secondary);
+      font-weight: 600;
     }
 
-    .header-controls {
+    .header-actions {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
@@ -137,11 +200,11 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      min-height: 40px;
-      padding: 0 12px;
+      min-height: 38px;
+      padding: 0 10px;
       border-radius: var(--radius-sm);
-      font-size: 12px;
-      font-weight: 700;
+      font-size: 11.5px;
+      font-weight: 800;
       letter-spacing: 0.03em;
       border: 1px solid var(--border-subtle);
       background: var(--bg-panel);
@@ -152,74 +215,104 @@
       height: 8px;
       border-radius: 50%;
       background: var(--emerald);
-      box-shadow: 0 0 8px var(--emerald);
+      box-shadow: 0 0 6px var(--emerald);
     }
 
     .status-pill.offline .status-dot {
       background: var(--amber);
-      box-shadow: 0 0 8px var(--amber);
+      box-shadow: 0 0 6px var(--amber);
     }
 
+    /* Night Mode Switch */
+    .theme-toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--border-strong);
+      border-radius: 20px;
+      transition: background-color 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 16px;
+      width: 16px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .switch input:checked + .slider { background-color: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Buttons */
     .btn-efb {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      min-height: 44px;
-      padding: 0 13px;
+      min-height: 40px;
+      padding: 0 12px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       background: var(--bg-panel-alt);
       color: var(--text-primary);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
       user-select: none;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
 
-    .btn-efb:hover {
-      border-color: var(--cyan);
-      background: #1d2b42;
+    .btn-efb:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-bg);
     }
 
-    .btn-efb:active {
-      transform: scale(0.98);
-    }
-
-    .btn-efb:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-      transform: none;
-    }
+    .btn-efb:active:not(:disabled) { transform: scale(0.98); }
+    .btn-efb:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-efb.primary {
-      background: var(--cyan-bg);
-      border-color: var(--cyan);
-      color: var(--cyan);
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--accent);
     }
 
-    .btn-efb.primary:hover:not(:disabled) {
-      background: rgba(56, 189, 248, 0.24);
-    }
-
-    .btn-efb.lock-on {
-      background: var(--emerald-bg);
-      border-color: var(--emerald);
-      color: var(--emerald);
-    }
-
-    .btn-efb.lock-off {
-      background: var(--amber-bg);
-      border-color: var(--amber);
-      color: var(--amber);
+    .btn-efb.icon-only {
+      width: 40px;
+      padding: 0;
+      font-size: 15px;
+      font-weight: 800;
     }
 
     /* ==========================================================================
-       3. RESPONSIVE LAYOUT (PORTRAIT STACKED / LANDSCAPE TWO-COLUMN GRID)
+       3. RESPONSIVE IPAD LAYOUT (PORTRAIT STACKED / LANDSCAPE TWO-COLUMN)
        ========================================================================== */
     .efb-main {
-      max-width: 1600px;
+      max-width: 1640px;
       margin: 0 auto;
       padding: 14px calc(14px + env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
       display: grid;
@@ -230,8 +323,15 @@
 
     @media (min-width: 960px) {
       .efb-main {
-        grid-template-columns: 420px minmax(0, 1fr);
+        grid-template-columns: 375px minmax(0, 1fr);
         gap: 18px;
+      }
+      .sidebar-panel {
+        position: sticky;
+        top: 74px;
+        max-height: calc(100vh - 90px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
       }
     }
 
@@ -239,10 +339,11 @@
       background: var(--bg-panel);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-lg);
-      padding: 16px;
+      padding: 15px;
+      box-shadow: var(--shadow-sm);
     }
 
-    .panel-title-bar {
+    .panel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -250,9 +351,9 @@
       margin-bottom: 12px;
     }
 
-    .panel-heading {
+    .panel-title {
       margin: 0;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.07em;
@@ -260,182 +361,182 @@
     }
 
     /* ==========================================================================
-       4. GLOBAL AVERAGE TRK CARD
+       4. LEFT PANEL: FLIGHT PARAMETERS (AVG TRK, CRUISE FL, REVERSE)
        ========================================================================== */
-    .global-trk-card {
+    .params-card {
       background: var(--bg-panel-alt);
-      border: 1px solid var(--border-strong);
+      border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 12px 14px;
-      margin-bottom: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .params-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .trk-meta {
+    .param-field {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 4px;
+      flex: 1;
+      min-width: 112px;
     }
 
-    .trk-meta label {
-      font-size: 12px;
+    .param-field label {
+      font-size: 11px;
       font-weight: 800;
-      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--cyan);
-    }
-
-    .trk-meta span {
-      font-size: 12px;
+      letter-spacing: 0.05em;
       color: var(--text-secondary);
     }
 
-    .trk-control-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .trk-box {
+    .num-box {
       display: flex;
       align-items: center;
       background: var(--bg-input);
       border: 1.5px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      padding: 0 10px 0 6px;
-      height: 46px;
+      height: 44px;
+      padding: 0 8px;
     }
 
-    .trk-box:focus-within {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px var(--cyan-bg);
+    .num-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-bg);
     }
 
-    .trk-input-main {
-      width: 64px;
+    .num-box input {
+      width: 100%;
       border: none;
       background: transparent;
-      color: var(--text-primary);
       font-family: var(--font-mono);
-      font-size: 18px;
+      font-size: 16px; /* Prevents iPadOS Safari auto-zoom */
       font-weight: 800;
       text-align: center;
       outline: none;
+      min-width: 0;
     }
 
-    .trk-unit {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text-secondary);
-    }
-
-    .dir-pill {
+    .num-unit {
       font-family: var(--font-mono);
       font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .fl-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .fl-chip {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .fl-chip.active,
+    .fl-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    .dir-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
       font-weight: 800;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
+      padding: 3px 7px;
+      border-radius: 5px;
       letter-spacing: 0.04em;
+      white-space: nowrap;
     }
 
-    .dir-pill.east {
-      background: var(--cyan-bg);
-      color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.5);
+    .dir-badge.east {
+      background: var(--accent-bg);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
     }
 
-    .dir-pill.west {
+    .dir-badge.west {
       background: var(--indigo-bg);
       color: var(--indigo);
-      border: 1px solid rgba(129, 140, 248, 0.5);
+      border: 1px solid var(--indigo-border);
     }
 
     /* ==========================================================================
        5. PRE-SAVED ROUTES (.sbb) MANAGER
        ========================================================================== */
-    .sbb-box {
+    .sbb-card {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 12px;
-      margin-bottom: 14px;
+      padding: 11px;
+      margin-bottom: 12px;
     }
 
-    .sbb-top {
+    .sbb-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
-    .sbb-label {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-    }
-
-    .sbb-tag {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--cyan);
-      background: var(--cyan-bg);
-      padding: 2px 7px;
-      border-radius: 5px;
-    }
-
-    .sbb-inputs-row {
+    .sbb-inputs {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: 6px;
+      margin-bottom: 8px;
       flex-wrap: wrap;
     }
 
-    .iata-field {
-      width: 72px;
-      height: 44px;
+    .iata-input {
+      width: 66px;
+      height: 42px;
       background: var(--bg-input);
       border: 1.5px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      color: var(--text-primary);
       font-family: var(--font-mono);
       font-size: 16px;
       font-weight: 800;
       text-align: center;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.07em;
       outline: none;
     }
 
-    .iata-field:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 2px var(--cyan-bg);
+    .iata-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-bg);
     }
 
-    .iata-sep {
-      font-family: var(--font-mono);
-      font-weight: 800;
-      color: var(--text-muted);
-    }
-
-    .sbb-btn-row {
+    .sbb-btns {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       flex: 1;
-      min-width: 170px;
+      min-width: 150px;
     }
 
-    .sbb-btn-row .btn-efb {
+    .sbb-btns .btn-efb {
       flex: 1;
-      padding: 0 10px;
+      min-height: 42px;
+      padding: 0 8px;
       font-size: 12px;
     }
 
@@ -443,16 +544,16 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 168px;
+      max-height: 150px;
       overflow-y: auto;
       overscroll-behavior: contain;
     }
 
     .sbb-empty {
-      font-size: 12px;
+      font-size: 11.5px;
       color: var(--text-muted);
       text-align: center;
-      padding: 10px 8px;
+      padding: 8px;
       border: 1px dashed var(--border-subtle);
       border-radius: var(--radius-sm);
       background: var(--bg-input);
@@ -466,30 +567,30 @@
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
-      padding: 6px 8px;
+      padding: 5px 7px;
     }
 
-    .sbb-item-load {
+    .sbb-load-btn {
       flex: 1;
       min-width: 0;
-      background: transparent;
       border: none;
+      background: transparent;
       text-align: left;
       cursor: pointer;
-      padding: 4px;
+      padding: 2px 4px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
 
-    .sbb-item-name {
+    .sbb-load-title {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
-      color: var(--cyan);
+      color: var(--accent);
     }
 
-    .sbb-item-meta {
+    .sbb-load-meta {
       font-size: 11px;
       color: var(--text-secondary);
       white-space: nowrap;
@@ -497,47 +598,39 @@
       text-overflow: ellipsis;
     }
 
-    .sbb-item-actions {
+    .sbb-item-btns {
       display: flex;
       gap: 4px;
       flex-shrink: 0;
     }
 
-    .icon-btn-sm {
-      width: 38px;
-      height: 38px;
-      border-radius: 7px;
+    .mini-icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-panel-alt);
       color: var(--text-secondary);
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
     }
 
-    .icon-btn-sm:hover {
-      border-color: var(--cyan);
-      color: var(--text-primary);
-    }
-
-    .icon-btn-sm.danger:hover {
-      border-color: var(--red);
-      color: var(--red);
-      background: var(--red-bg);
-    }
+    .mini-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mini-icon-btn.del:hover { border-color: var(--red); color: var(--red); background: var(--red-bg); }
 
     /* ==========================================================================
        6. FIR SEQUENCE BUILDER & DRAG-AND-DROP
        ========================================================================== */
-    .fir-col-headers {
+    .fir-cols {
       display: grid;
-      grid-template-columns: 54px minmax(0, 1fr) 74px 44px;
-      gap: 6px;
-      padding: 0 4px 6px 4px;
-      font-size: 11px;
+      grid-template-columns: 52px minmax(0, 1fr) 68px 38px;
+      gap: 5px;
+      padding: 0 3px 5px 3px;
+      font-size: 10.5px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -547,221 +640,199 @@
     .fir-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 7px;
+      margin-bottom: 10px;
     }
 
     .fir-row {
       display: grid;
-      grid-template-columns: 54px minmax(0, 1fr) 74px 44px;
-      gap: 6px;
+      grid-template-columns: 52px minmax(0, 1fr) 68px 38px;
+      gap: 5px;
       align-items: center;
       background: var(--bg-panel-alt);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 6px;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      padding: 5px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .fir-row.active-leg {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
     }
 
     .fir-row.dragging {
       opacity: 0.45;
-      border-color: var(--cyan);
-      background: var(--cyan-bg);
+      border-color: var(--accent);
+      background: var(--accent-bg);
     }
 
     .fir-row.drag-over {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 2px var(--cyan-bg);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-bg);
     }
 
-    .row-order-ctrl {
+    .row-order {
       display: flex;
       align-items: center;
       gap: 2px;
     }
 
     .drag-handle {
-      width: 32px;
-      height: 44px;
-      border-radius: var(--radius-sm);
+      width: 30px;
+      height: 42px;
+      border-radius: 7px;
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
+      gap: 1px;
       cursor: grab;
       touch-action: none;
       user-select: none;
-      color: var(--text-secondary);
     }
 
-    .drag-handle:active {
-      cursor: grabbing;
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
+    .drag-handle:active { cursor: grabbing; border-color: var(--accent); }
 
-    .seq-badge {
+    .seq-btn {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 800;
-      color: var(--cyan);
+      color: var(--accent);
       line-height: 1;
     }
 
     .drag-dots {
-      font-size: 12px;
+      font-size: 11px;
       line-height: 1;
-      letter-spacing: 1px;
+      color: var(--text-muted);
     }
 
-    .move-stack {
+    .move-btns {
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
 
-    .btn-move {
-      width: 20px;
-      height: 21px;
+    .btn-mv {
+      width: 19px;
+      height: 20px;
       border-radius: 4px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-input);
       color: var(--text-secondary);
-      font-size: 9px;
-      line-height: 1;
+      font-size: 8.5px;
+      padding: 0;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      padding: 0;
     }
 
-    .btn-move:hover:not(:disabled) {
-      border-color: var(--cyan);
-      color: var(--cyan);
-    }
+    .btn-mv:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .btn-mv:disabled { opacity: 0.3; cursor: not-allowed; }
 
-    .btn-move:disabled {
-      opacity: 0.3;
-      cursor: not-allowed;
-    }
-
-    /* Searchable FIR Combobox */
-    .fir-combo-wrap {
+    /* Searchable Combobox */
+    .combo-wrap {
       position: relative;
       width: 100%;
     }
 
-    .fir-combo-input {
+    .combo-input {
       width: 100%;
-      height: 44px;
+      height: 42px;
       background: var(--bg-input);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      color: var(--text-primary);
       font-size: 16px;
       font-weight: 600;
-      padding: 0 32px 0 10px;
+      padding: 0 26px 0 8px;
       outline: none;
       text-overflow: ellipsis;
     }
 
-    .fir-combo-input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 2px var(--cyan-bg);
+    .combo-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-bg);
     }
 
-    .fir-combo-toggle {
+    .combo-caret {
       position: absolute;
-      right: 2px;
-      top: 2px;
-      width: 30px;
+      right: 1px;
+      top: 1px;
+      width: 26px;
       height: 40px;
       border: none;
       background: transparent;
-      color: var(--text-secondary);
-      font-size: 13px;
+      color: var(--text-muted);
+      font-size: 12px;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
-    /* Floating Combobox Portal (Appended to document.body) */
+    /* Floating Portal */
     .fir-portal {
       position: fixed;
       z-index: 9999;
       background: var(--bg-panel);
-      border: 1.5px solid var(--cyan);
+      border: 1.5px solid var(--accent);
       border-radius: var(--radius-md);
       box-shadow: var(--shadow-lg);
-      max-height: 300px;
+      max-height: 310px;
       overflow-y: auto;
       overscroll-behavior: contain;
       padding: 6px;
     }
 
-    .fir-portal-group {
+    .portal-group {
       font-size: 10px;
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--text-muted);
       background: var(--bg-panel);
-      padding: 6px 8px 4px 8px;
+      padding: 6px 8px 3px 8px;
       position: sticky;
       top: 0;
     }
 
-    .fir-portal-item {
+    .portal-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      min-height: 44px;
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
+      min-height: 42px;
+      padding: 7px 9px;
+      border-radius: 7px;
       cursor: pointer;
-      font-size: 14px;
+      font-size: 13.5px;
     }
 
-    .fir-portal-item:hover,
-    .fir-portal-item.active {
-      background: var(--cyan-bg);
-    }
+    .portal-item:hover,
+    .portal-item.active { background: var(--accent-bg); }
 
-    .fir-portal-left {
+    .portal-left {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       min-width: 0;
     }
 
-    .fir-portal-code {
+    .portal-code {
       font-family: var(--font-mono);
       font-weight: 800;
-      color: var(--cyan);
+      color: var(--accent);
       flex-shrink: 0;
     }
 
-    .fir-portal-name {
-      color: var(--text-primary);
+    .portal-name {
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .fir-portal-empty {
-      padding: 14px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 13px;
-    }
-
-    /* Per-FIR TRK Input */
+    /* Row TRK & Remove */
     .row-trk-wrap {
       position: relative;
       display: flex;
@@ -770,56 +841,49 @@
 
     .row-trk-input {
       width: 100%;
-      height: 44px;
+      height: 42px;
       background: var(--bg-input);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-sm);
-      color: var(--text-primary);
       font-family: var(--font-mono);
       font-size: 16px;
       font-weight: 700;
       text-align: center;
-      padding: 0 4px;
+      padding: 0 3px;
       outline: none;
     }
 
-    .row-trk-input:focus {
-      border-color: var(--cyan);
-    }
-
+    .row-trk-input:focus { border-color: var(--accent); }
     .row-trk-input.custom {
       border-color: var(--amber);
       color: var(--amber);
-      padding-right: 20px;
+      padding-right: 18px;
     }
 
-    .btn-reset-trk {
+    .btn-trk-reset {
       position: absolute;
-      right: 2px;
+      right: 1px;
       top: 50%;
       transform: translateY(-50%);
-      width: 22px;
+      width: 20px;
       height: 36px;
       border: none;
       background: transparent;
       color: var(--amber);
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       padding: 0;
     }
 
-    .btn-remove-fir {
-      width: 44px;
-      height: 44px;
+    .btn-rm {
+      width: 38px;
+      height: 42px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--border-strong);
       background: var(--bg-input);
       color: var(--text-secondary);
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 700;
       cursor: pointer;
       display: flex;
@@ -827,30 +891,46 @@
       justify-content: center;
     }
 
-    .btn-remove-fir:hover:not(:disabled) {
-      border-color: var(--red);
-      color: var(--red);
-      background: var(--red-bg);
-    }
-
-    .btn-remove-fir:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-
-    .add-fir-row {
-      display: flex;
-      gap: 8px;
-    }
-
-    .add-fir-row .btn-efb {
-      flex: 1;
-    }
+    .btn-rm:hover:not(:disabled) { border-color: var(--red); color: var(--red); background: var(--red-bg); }
+    .btn-rm:disabled { opacity: 0.35; cursor: not-allowed; }
 
     /* ==========================================================================
-       7. BRIEFING OUTPUT SECTION (RIGHT PANE / BOTTOM IN PORTRAIT)
+       7. RIGHT PANEL: ROUTE STRIP, TABS, VISUAL AIDS & BRIEFING CARDS
        ========================================================================== */
-    .briefing-top-bar {
+    .route-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .route-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel-alt);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .route-pill.st-icao { border-color: var(--accent-border); color: var(--accent); background: var(--accent-bg); }
+    .route-pill.st-diff { border-color: var(--amber-border); color: var(--amber); background: var(--amber-bg); }
+    .route-pill.st-strict { border-color: var(--red-border); color: var(--red); background: var(--red-bg); }
+    .route-pill.active { box-shadow: 0 0 0 2px var(--accent); }
+
+    .route-arrow { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
+
+    .workspace-toolbar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -861,7 +941,7 @@
 
     .seg-tabs {
       display: inline-flex;
-      background: var(--bg-input);
+      background: var(--bg-panel-alt);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       padding: 3px;
@@ -870,143 +950,233 @@
     }
 
     .seg-tab {
-      min-height: 38px;
-      padding: 0 12px;
+      min-height: 36px;
+      padding: 0 11px;
       border: none;
       border-radius: 6px;
       background: transparent;
       color: var(--text-secondary);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
     }
 
     .seg-tab.active {
-      background: var(--cyan-bg);
-      color: var(--cyan);
-      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+      background: var(--accent-bg);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-border);
     }
 
-    .quick-ref-banner {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
+    .toggles-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .ref-card {
+    .toggle-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-panel-alt);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-chip.on {
+      border-color: var(--accent-border);
+      background: var(--accent-bg);
+      color: var(--accent);
+    }
+
+    .toggle-chip.om.on {
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber);
+    }
+
+    /* Visual Aid Collapsible Panel */
+    .visual-aid-box {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-md);
-      padding: 10px 12px;
-      font-size: 12.5px;
+      padding: 12px;
+      margin-bottom: 14px;
     }
 
-    .ref-card-title {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--cyan);
-      margin-bottom: 4px;
+    .va-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
-    .ref-card p {
-      margin: 0;
+    .va-step {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 9px;
+      font-size: 11.5px;
       color: var(--text-secondary);
     }
 
-    .ref-card strong {
-      color: var(--text-primary);
-    }
-
-    .briefing-section {
-      margin-bottom: 22px;
-    }
-
-    .briefing-section:last-child {
-      margin-bottom: 0;
-    }
-
-    .section-header {
-      display: flex;
+    .va-step strong {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 10.5px;
+      margin-right: 5px;
+    }
+
+    body.night-mode .va-step strong { color: #0a101a; }
+
+    .va-diagrams {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .va-diag-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .va-diag-title {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .va-mem-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .mem-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .va-caution {
+      font-size: 11.5px;
+      color: var(--amber);
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-weight: 600;
+    }
+
+    /* WX Reference Table inside Visual Aid */
+    .wx-ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .wx-ref-table th,
+    .wx-ref-table td {
+      border: 1px solid var(--border-subtle);
+      padding: 5px 7px;
+      text-align: center;
+    }
+
+    .wx-ref-table th {
+      background: var(--bg-panel-alt);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    /* Sections & Cards */
+    .briefing-section { margin-bottom: 20px; }
+    .briefing-section:last-child { margin-bottom: 0; }
+
+    .sec-head {
       padding-bottom: 8px;
       margin-bottom: 12px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
-    .section-header h2 {
+    .sec-head h2 {
       margin: 0;
-      font-size: 16px;
+      font-size: 15.5px;
       font-weight: 800;
-      color: var(--text-primary);
     }
 
-    .section-sub {
+    .sec-sub {
       font-size: 12px;
       color: var(--text-secondary);
+      margin-top: 2px;
     }
 
     .cards-stack {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
-    /* Status Pills */
-    .pill {
+    /* Status Badges */
+    .badge {
       display: inline-flex;
       align-items: center;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 800;
-      padding: 3px 8px;
+      padding: 3px 7px;
       border-radius: 5px;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       white-space: nowrap;
     }
 
-    .pill-icao {
-      background: var(--cyan-bg);
-      color: var(--cyan);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-    }
+    .b-icao { background: var(--accent-bg); color: var(--accent); border: 1px solid var(--accent-border); }
+    .b-diff { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .b-strict { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .b-ref { background: var(--bg-input); color: var(--text-muted); border: 1px solid var(--border-subtle); font-family: var(--font-sans); font-weight: 600; }
 
-    .pill-right-only {
-      background: var(--red-bg);
-      color: var(--red);
-      border: 1px solid rgba(239, 68, 68, 0.6);
-    }
-
-    .pill-legacy,
-    .pill-verify {
-      background: var(--amber-bg);
-      color: var(--amber);
-      border: 1px solid rgba(245, 158, 11, 0.55);
-    }
-
-    /* Briefing Card */
+    /* FIR Briefing Card */
     .brief-card {
       background: var(--bg-panel-alt);
       border: 1px solid var(--border-subtle);
-      border-left: 4px solid var(--cyan);
+      border-left: 4px solid var(--accent);
       border-radius: var(--radius-md);
-      padding: 14px;
+      padding: 13px;
+      transition: box-shadow 0.2s;
     }
 
-    .brief-card.status-right-only {
-      border-left-color: var(--red);
+    .brief-card.st-diff { border-left-color: var(--amber); }
+    .brief-card.st-strict { border-left-color: var(--red); }
+    .brief-card.active-leg {
+      box-shadow: 0 0 0 2px var(--accent);
     }
 
-    .brief-card.status-legacy,
-    .brief-card.status-verify {
-      border-left-color: var(--amber);
-    }
-
-    .card-head {
+    .card-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1015,85 +1185,181 @@
       margin-bottom: 10px;
     }
 
-    .card-id-group {
+    .card-id {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
       flex-wrap: wrap;
     }
 
-    .card-seq {
+    .leg-num {
       font-family: var(--font-mono);
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
-      color: var(--bg-app);
-      background: var(--cyan);
-      width: 24px;
-      height: 24px;
+      width: 23px;
+      height: 23px;
       border-radius: 6px;
+      background: var(--accent);
+      color: #ffffff;
       display: inline-flex;
       align-items: center;
       justify-content: center;
     }
+    body.night-mode .leg-num { color: #0a101a; }
 
     .card-icao {
       font-family: var(--font-mono);
-      font-size: 17px;
+      font-size: 16.5px;
       font-weight: 800;
-      color: var(--text-primary);
     }
 
     .card-name {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
       color: var(--text-secondary);
     }
 
-    .card-region {
-      font-size: 11px;
-      color: var(--text-muted);
-      background: var(--bg-input);
-      padding: 2px 7px;
-      border-radius: 4px;
-      border: 1px solid var(--border-subtle);
+    .card-right-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
     }
 
-    .card-trk-badge {
+    .trk-tag {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 800;
-      color: var(--text-primary);
       background: var(--bg-input);
       border: 1px solid var(--border-strong);
-      padding: 4px 9px;
+      padding: 4px 8px;
       border-radius: 6px;
     }
 
-    /* Section 1: Turn Headings Grid */
+    .btn-active-leg {
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-active-leg.on {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    body.night-mode .btn-active-leg.on { color: #0a101a; }
+
+    /* Section 1 Maneuver Grid */
     .hdg-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 10px;
-      margin-bottom: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 9px;
+      margin-bottom: 9px;
     }
 
     .hdg-box {
       background: var(--bg-input);
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
-      padding: 10px 12px;
+      padding: 9px 11px;
     }
 
-    .hdg-box.prohibited {
-      background: var(--red-bg);
-      border-color: rgba(239, 68, 68, 0.6);
+    .hdg-box.preferred { border-color: var(--accent-border); }
+    .hdg-box.prohibited { background: var(--red-bg); border-color: var(--red-border); }
+    .hdg-box.ok-green { background: var(--emerald-bg); border-color: var(--emerald-border); }
+
+    .hdg-lbl {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
     }
 
-    .hdg-box.preferred {
-      border-color: rgba(56, 189, 248, 0.55);
+    .hdg-val {
+      font-family: var(--font-mono);
+      font-size: 17.5px;
+      font-weight: 800;
     }
 
-    .hdg-box-label {
+    .hdg-box.prohibited .hdg-val { color: var(--red); font-size: 14px; }
+    .hdg-box.ok-green .hdg-val { color: var(--emerald); }
+
+    .hdg-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .om-callout {
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+      color: var(--amber);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .om-callout strong { font-family: var(--font-mono); }
+
+    .vert-bar {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+    }
+
+    .vert-bar strong { color: var(--text-primary); }
+
+    .card-note {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      border-left: 3px solid var(--border-strong);
+      padding: 4px 0 4px 9px;
+    }
+
+    /* Section 2 Weather Deviation Tiles */
+    .wx-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .wx-tile {
+      border-radius: var(--radius-sm);
+      padding: 11px 13px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-input);
+    }
+
+    .wx-tile.climb {
+      background: var(--emerald-bg);
+      border-color: var(--emerald-border);
+    }
+
+    .wx-tile.descend {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+    }
+
+    .wx-tile-top {
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
@@ -1102,734 +1368,871 @@
       margin-bottom: 3px;
     }
 
-    .hdg-box-val {
-      font-family: var(--font-mono);
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text-primary);
-    }
-
-    .hdg-box.prohibited .hdg-box-val {
-      color: var(--red);
-      font-size: 15px;
-    }
-
-    .hdg-box-sub {
-      font-size: 11.5px;
-      color: var(--text-secondary);
-      margin-top: 2px;
-    }
-
-    .proc-specs {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .spec-item {
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-    }
-
-    .spec-label {
-      font-size: 10.5px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-muted);
-    }
-
-    .spec-val {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-top: 2px;
-    }
-
-    .proc-note {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      background: rgba(11, 17, 27, 0.55);
-      border-radius: var(--radius-sm);
-      padding: 8px 10px;
-      border-left: 3px solid var(--border-strong);
-    }
-
-    /* Section 2: Weather Deviation Tiles */
-    .wx-tiles {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-
-    .wx-tile {
-      background: var(--bg-input);
-      border: 1px solid var(--border-subtle);
-      border-radius: var(--radius-sm);
-      padding: 10px 12px;
-    }
-
-    .wx-tile.climb {
-      background: var(--emerald-bg);
-      border-color: rgba(16, 185, 129, 0.55);
-    }
-
-    .wx-tile.descend {
-      background: var(--amber-bg);
-      border-color: rgba(245, 158, 11, 0.55);
-    }
-
-    .wx-tile-cond {
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--text-secondary);
-      margin-bottom: 4px;
-    }
-
     .wx-tile-act {
       font-family: var(--font-mono);
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 800;
-      color: var(--text-primary);
     }
 
-    .wx-tile.climb .wx-tile-act {
-      color: var(--emerald);
+    .wx-tile.climb .wx-tile-act { color: var(--emerald); }
+    .wx-tile.descend .wx-tile-act { color: var(--accent); }
+
+    .wx-tile-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 3px;
     }
 
-    .wx-tile.descend .wx-tile-act {
-      color: var(--amber);
+    /* Modal (Offline Tip) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
     }
 
-    /* Toast Notification */
+    .modal-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      max-width: 460px;
+      width: 100%;
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 10px 0;
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    .modal-card ol {
+      margin: 0 0 14px 0;
+      padding-left: 20px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-card strong { color: var(--text-primary); }
+
+    /* Toast */
     .toast {
       position: fixed;
       left: 50%;
       bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%) translateY(20px);
-      background: #1e293b;
+      transform: translateX(-50%) translateY(18px);
+      background: var(--bg-panel);
       color: var(--text-primary);
-      border: 1px solid var(--cyan);
-      padding: 10px 18px;
+      border: 1.5px solid var(--accent);
+      padding: 9px 16px;
       border-radius: 999px;
       font-size: 13px;
       font-weight: 700;
       box-shadow: var(--shadow-lg);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 10000;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 10001;
       max-width: 90vw;
       text-align: center;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
-<body>
+<body class="night-mode">
 
   <!-- =========================================================================
-       TOP STATUS & CONTROL HEADER
+       TOP HEADER
        ========================================================================= -->
   <header class="efb-header">
     <div class="header-inner">
-      <div class="brand-block">
-        <div class="brand-title-row">
-          <h1 class="brand-title">EFB In-Flight Contingency &amp; Weather Deviation Briefing</h1>
-          <span class="airac-badge">Reference Aid Only — Verify Active State eAIP ENR 1.8 &amp; NOTAMs</span>
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>In-Flight Contingency &amp; Weather Deviation Briefing</h1>
+          <div class="brand-sub">Quick Reference Aid — Always verify active OM / Jeppesen / State eAIP ENR 1.8</div>
         </div>
       </div>
 
-      <div class="header-controls">
+      <div class="header-actions">
         <div id="netStatusPill" class="status-pill" role="status" aria-live="polite">
           <span class="status-dot"></span>
           <span id="netStatusText">ONLINE</span>
         </div>
-        <button id="btnSessionLock" type="button" class="btn-efb lock-on" title="Prevents accidental page refresh">
-          <span id="lockIcon">🔒</span> <span id="lockLabel">Session Lock: ON</span>
+
+        <label class="theme-toggle-wrap" title="Toggle Day / Cockpit Night Mode">
+          <span>Night</span>
+          <span class="switch">
+            <input type="checkbox" id="nightModeToggle" checked>
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <button id="btnSaveOffline" type="button" class="btn-efb primary" title="Download standalone offline HTML with current state embedded">
+          ⬇ Save Offline App (.html)
         </button>
-        <button id="btnSaveOffline" type="button" class="btn-efb primary" title="Download standalone offline HTML copy">
-          ⬇ Save Offline (.html)
-        </button>
+
+        <button id="btnOfflineTip" type="button" class="btn-efb icon-only" title="iPad Offline Usage Tip" aria-label="iPad Offline Usage Tip">?</button>
       </div>
     </div>
   </header>
 
   <!-- =========================================================================
-       MAIN WORKSPACE (LEFT: ROUTE BUILDER | RIGHT: BRIEFING OUTPUT)
+       MAIN WORKSPACE
        ========================================================================= -->
   <main class="efb-main">
 
-    <!-- LEFT / TOP PANEL: ROUTE & FIR SEQUENCE BUILDER -->
-    <section class="panel" aria-label="Route and FIR Sequence Builder">
-      <div class="panel-title-bar">
-        <h2 class="panel-heading">Route &amp; FIR Sequence</h2>
-        <button id="btnClearRoute" type="button" class="btn-efb" style="min-height: 36px; padding: 0 10px; font-size: 12px;">Reset</button>
+    <!-- LEFT PANEL: FLIGHT PLAN & FIR SEQUENCE CONTROLS -->
+    <aside class="panel sidebar-panel" aria-label="Flight Plan and FIR Sequence">
+      <div class="panel-head">
+        <h2 class="panel-title">Flight Plan &amp; FIR Sequence</h2>
+        <button id="btnReverseRoute" type="button" class="btn-efb" style="min-height:34px;padding:0 9px;font-size:12px;" title="Reverse FIR sequence, swap DEP/ARR, and compute reciprocal tracks">⇄ Reverse</button>
       </div>
 
-      <!-- GLOBAL AVERAGE TRK -->
-      <div class="global-trk-card">
-        <div class="trk-meta">
-          <label for="globalTrkInput">Average TRK</label>
-          <span>Flight Plan Direction (000°–359°M)</span>
-        </div>
-        <div class="trk-control-group">
-          <div class="trk-box">
-            <input id="globalTrkInput" class="trk-input-main" type="text" inputmode="numeric" maxlength="3" value="015" autocomplete="off" aria-label="Global Average Track">
-            <span class="trk-unit">°M</span>
+      <!-- FLIGHT PARAMETERS -->
+      <div class="params-card">
+        <div class="params-row">
+          <div class="param-field">
+            <label for="avgTrkInput">Average TRK</label>
+            <div class="num-box">
+              <input id="avgTrkInput" type="text" inputmode="numeric" maxlength="3" value="315" autocomplete="off">
+              <span class="num-unit">°M</span>
+            </div>
           </div>
-          <span id="globalDirPill" class="dir-pill east">EAST</span>
+
+          <div class="param-field">
+            <label for="cruiseFlInput">Cruise FL (Opt)</label>
+            <div class="num-box">
+              <span class="num-unit">FL</span>
+              <input id="cruiseFlInput" type="text" inputmode="numeric" maxlength="3" value="350" placeholder="---" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <div class="fl-chips" aria-label="Quick Cruise Flight Levels">
+            <button type="button" class="fl-chip" data-fl="330">330</button>
+            <button type="button" class="fl-chip" data-fl="350">350</button>
+            <button type="button" class="fl-chip" data-fl="370">370</button>
+            <button type="button" class="fl-chip" data-fl="390">390</button>
+            <button type="button" class="fl-chip" data-fl="410">410</button>
+            <button type="button" class="fl-chip" data-fl="430">430</button>
+          </div>
+          <span id="globalDirBadge" class="dir-badge west">WEST</span>
         </div>
       </div>
 
       <!-- PRE-SAVED ROUTES (.sbb) MANAGER -->
-      <div class="sbb-box" aria-label="Pre-Saved Routes Manager">
-        <div class="sbb-top">
-          <span class="sbb-label">Pre-Saved Routes</span>
-          <span class="sbb-tag">.sbb</span>
+      <div class="sbb-card" aria-label="Pre-Saved Routes">
+        <div class="sbb-head">
+          <span class="panel-title">Pre-Saved Routes</span>
+          <span class="badge b-icao">.sbb</span>
         </div>
-        <div class="sbb-inputs-row">
-          <input id="depIataInput" class="iata-field" type="text" maxlength="3" placeholder="DEP" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Departure IATA">
-          <span class="iata-sep">→</span>
-          <input id="arrIataInput" class="iata-field" type="text" maxlength="3" placeholder="ARR" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Arrival IATA">
-          <div class="sbb-btn-row">
+        <div class="sbb-inputs">
+          <input id="depIataInput" class="iata-input" type="text" maxlength="3" placeholder="DEP" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Departure IATA">
+          <span style="font-weight:800;color:var(--text-muted);">→</span>
+          <input id="arrIataInput" class="iata-input" type="text" maxlength="3" placeholder="ARR" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Arrival IATA">
+          <div class="sbb-btns">
             <button id="btnSaveSbb" type="button" class="btn-efb primary" disabled>Save .sbb</button>
             <button id="btnLoadSbb" type="button" class="btn-efb">Load .sbb</button>
           </div>
           <input id="sbbFileInput" type="file" accept=".sbb,.json,application/json" class="hidden" aria-hidden="true">
         </div>
-        <div id="sbbSavedList" class="sbb-list"></div>
+        <div id="sbbList" class="sbb-list"></div>
       </div>
 
-      <!-- FIR SEQUENCE LIST -->
-      <div class="fir-col-headers">
+      <!-- FIR SEQUENCE BUILDER -->
+      <div class="fir-cols">
         <span>Seq</span>
-        <span>FIR (Type Code or Name)</span>
+        <span>FIR (Search Code/Name)</span>
         <span style="text-align:center;">TRK °M</span>
         <span style="text-align:center;">Del</span>
       </div>
       <div id="firListContainer" class="fir-list" role="list"></div>
 
-      <div class="add-fir-row">
-        <button id="btnAddFir" type="button" class="btn-efb primary">+ Add Next FIR</button>
-      </div>
-    </section>
+      <button id="btnAddFir" type="button" class="btn-efb primary" style="width:100%;">+ Add Next FIR</button>
+    </aside>
 
-    <!-- RIGHT / BOTTOM PANEL: TWO-SECTION DYNAMIC BRIEFING OUTPUT -->
-    <section class="panel" aria-label="Dynamic Contingency Briefing">
-      <div class="briefing-top-bar">
-        <h2 class="panel-heading">Crew Briefing Output</h2>
-        <div class="seg-tabs" role="tablist" aria-label="Briefing Section Filter">
-          <button type="button" class="seg-tab active" data-view="both" role="tab" aria-selected="true">Both Sections</button>
-          <button type="button" class="seg-tab" data-view="rapid" role="tab" aria-selected="false">1. Rapid Depressurisation</button>
-          <button type="button" class="seg-tab" data-view="wx" role="tab" aria-selected="false">2. Weather Deviation</button>
-        </div>
-      </div>
+    <!-- RIGHT PANEL: BRIEFING OUTPUT WORKSPACE -->
+    <section class="panel" aria-label="Briefing Output Workspace">
+      <!-- ROUTE AT-A-GLANCE STRIP -->
+      <div id="routeStrip" class="route-strip" aria-label="Route At-a-Glance"></div>
 
-      <!-- GLOBAL QUICK-REFERENCE BANNER -->
-      <div class="quick-ref-banner">
-        <div class="ref-card">
-          <div class="ref-card-title">ICAO Alerting Actions (Doc 4444)</div>
-          <p>Broadcast position, FL &amp; intentions on active freq &amp; <strong>121.5 MHz</strong> (backup <strong>123.45 MHz</strong>). All <strong>Exterior Lights ON</strong>, monitor <strong>TCAS TA/RA</strong>, squawk <strong>7700</strong> if in distress.</p>
+      <!-- WORKSPACE TOOLBAR -->
+      <div class="workspace-toolbar">
+        <div class="seg-tabs" role="tablist" aria-label="Briefing Section Switcher">
+          <button type="button" class="seg-tab active" data-tab="both" role="tab" aria-selected="true">Split / Both</button>
+          <button type="button" class="seg-tab" data-tab="rapid" role="tab" aria-selected="false">1. Rapid Depressurisation</button>
+          <button type="button" class="seg-tab" data-tab="wx" role="tab" aria-selected="false">2. Weather Deviation</button>
         </div>
-        <div class="ref-card">
-          <div class="ref-card-title">Weather Deviation Mnemonic: SAND</div>
-          <p><strong>S</strong>outh = <strong>A</strong>scend (+300 ft) &nbsp;|&nbsp; <strong>N</strong>orth = <strong>D</strong>escend (−300 ft). Return to assigned FL before re-entering within FIR threshold distance of centerline.</p>
+
+        <div class="toggles-bar">
+          <button id="btnToggleOm" type="button" class="toggle-chip om on" aria-pressed="true">★ *OM (LR 45°/15 NM)</button>
+          <button id="btnToggleVa" type="button" class="toggle-chip on" aria-pressed="true">📐 Visual Aid</button>
         </div>
       </div>
 
       <!-- SECTION 1: RAPID DEPRESSURISATION / RAPID DESCENT -->
       <div id="secRapid" class="briefing-section">
-        <div class="section-header">
-          <div>
-            <h2>1. In-Flight Contingencies — Rapid Depressurisation / Rapid Descent</h2>
-            <div class="section-sub">Unable to obtain prior ATC clearance · Computed magnetic turn headings (001°–360°M)</div>
+        <div class="sec-head">
+          <h2>1. In-Flight Contingency — Rapid Depressurisation / Rapid Descent (Non-Weather)</h2>
+          <div class="sec-sub">Unable to obtain prior ATC clearance · Computed magnetic headings (001°–360°M)</div>
+        </div>
+
+        <!-- Collapsible Section 1 Visual Aid -->
+        <div id="vaRapid" class="visual-aid-box">
+          <div class="va-steps">
+            <div class="va-step"><strong>1</strong>Attempt ATC clearance.</div>
+            <div class="va-step"><strong>2</strong>If unable, turn <b>≥30° L or R</b> off track (unless FIR differs).</div>
+            <div class="va-step"><strong>3</strong>Intercept &amp; maintain <b>5 NM</b> parallel offset, same direction.</div>
+            <div class="va-step"><strong>4</strong>Maintain FL if able, or minimize descent rate until established.</div>
+            <div class="va-step"><strong>5</strong>Visual &amp; ACAS watch, <b>Lights ON</b>, broadcast <b>121.5 / 123.45</b>, squawk <b>7700</b>.</div>
+          </div>
+
+          <div class="va-diagrams">
+            <!-- Top-View SVG -->
+            <div class="va-diag-card">
+              <div class="va-diag-title">Maneuver Diagram (Top View — ICAO Baseline)</div>
+              <svg viewBox="0 0 320 120" width="100%" height="108" style="display:block;">
+                <line x1="65" y1="110" x2="65" y2="14" stroke="currentColor" stroke-width="2.5"/>
+                <polygon points="65,8 60,18 70,18" fill="currentColor"/>
+                <line x1="88" y1="104" x2="88" y2="20" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="3,3"/>
+                <text x="92" y="70" fill="var(--text-muted)" font-size="9" font-family="sans-serif">SLOP may exist</text>
+                <line x1="65" y1="96" x2="185" y2="48" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6,4"/>
+                <line x1="185" y1="48" x2="185" y2="14" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6,4"/>
+                <polygon points="185,8 180,18 190,18" fill="var(--accent)"/>
+                <line x1="68" y1="30" x2="182" y2="30" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="2,2"/>
+                <text x="110" y="25" fill="var(--amber)" font-size="10" font-weight="bold" font-family="monospace">5 NM</text>
+                <text x="118" y="84" fill="var(--accent)" font-size="10" font-weight="bold" font-family="sans-serif">At least 30°</text>
+                <text x="12" y="24" fill="var(--text-secondary)" font-size="9.5" font-family="sans-serif">Cleared</text>
+                <text x="16" y="35" fill="var(--text-secondary)" font-size="9.5" font-family="sans-serif">Route</text>
+                <text x="194" y="26" fill="var(--text-primary)" font-size="10" font-weight="bold" font-family="sans-serif">5 NM parallel</text>
+                <text x="194" y="38" fill="var(--text-secondary)" font-size="9.5" font-family="sans-serif">same direction</text>
+              </svg>
+            </div>
+
+            <!-- Side-View SVG -->
+            <div class="va-diag-card">
+              <div class="va-diag-title">Vertical Offset Concept (Side View)</div>
+              <svg viewBox="0 0 320 120" width="100%" height="108" style="display:block;">
+                <line x1="16" y1="24" x2="185" y2="24" stroke="currentColor" stroke-width="1.5"/>
+                <text x="16" y="18" fill="var(--text-secondary)" font-size="10" font-family="monospace">FL350</text>
+                <line x1="16" y1="48" x2="185" y2="48" stroke="var(--accent)" stroke-width="2"/>
+                <text x="16" y="43" fill="var(--accent)" font-size="10" font-weight="bold" font-family="monospace">FL345 (500 ft)</text>
+                <text x="196" y="39" fill="var(--text-primary)" font-size="10" font-weight="bold" font-family="sans-serif">≤ FL410: ±500 ft</text>
+
+                <line x1="12" y1="64" x2="308" y2="64" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="4,3"/>
+
+                <line x1="16" y1="82" x2="185" y2="82" stroke="currentColor" stroke-width="1.5"/>
+                <text x="16" y="77" fill="var(--text-secondary)" font-size="10" font-family="monospace">FL450</text>
+                <line x1="16" y1="108" x2="185" y2="108" stroke="var(--amber)" stroke-width="2"/>
+                <text x="16" y="103" fill="var(--amber)" font-size="10" font-weight="bold" font-family="monospace">FL440 (1000 ft)</text>
+                <text x="196" y="96" fill="var(--amber)" font-size="10" font-weight="bold" font-family="sans-serif">&gt; FL410: ±1000 ft</text>
+              </svg>
+            </div>
+          </div>
+
+          <div class="va-mem-bar">
+            <span class="mem-pill">30° Min Turn</span>
+            <span class="mem-pill">5 NM Offset</span>
+            <span class="mem-pill">&lt; FL290 Preferred</span>
+            <span class="mem-pill">500 ft (≤FL410)</span>
+            <span class="mem-pill">1000 ft (&gt;FL410)</span>
+            <span class="mem-pill">121.5</span>
+            <span class="mem-pill">123.45</span>
+            <span class="mem-pill">7700</span>
+          </div>
+
+          <div class="va-caution">
+            Maintain ±500 ft after level off (±1000 ft &gt;FL410). 500 ft offset may still generate ACAS RAs. Pilot judgement and aircraft safety take priority.
           </div>
         </div>
+
         <div id="rapidCards" class="cards-stack"></div>
       </div>
 
       <!-- SECTION 2: WEATHER DEVIATION -->
       <div id="secWx" class="briefing-section">
-        <div class="section-header">
-          <div>
-            <h2>2. Weather Deviation (Unable to Obtain ATC Clearance)</h2>
-            <div class="section-sub">Track-computed vertical offset actions based on each FIR's published lateral threshold</div>
+        <div class="sec-head">
+          <h2>2. Weather Deviation (No ATC Clearance Obtained)</h2>
+          <div class="sec-sub">Track-computed ±300 ft level change based on each FIR's published lateral threshold</div>
+        </div>
+
+        <!-- Collapsible Section 2 Visual Aid -->
+        <div id="vaWx" class="visual-aid-box">
+          <div class="va-steps">
+            <div class="va-step"><strong>1</strong>Request ATC via CPDLC/voice — state <b>"WEATHER DEVIATION REQUIRED"</b> for rapid response.</div>
+            <div class="va-step"><strong>2</strong>If clearance is issued, comply with ATC clearance.</div>
+            <div class="va-step"><strong>3</strong>If unable, deviate away from organized track/route if possible.</div>
+            <div class="va-step"><strong>4</strong>Broadcast position, FL &amp; intentions on freq + <b>121.5</b> (backup <b>123.45</b>).</div>
+            <div class="va-step"><strong>5</strong>Maintain visual &amp; <b>ACAS (RA mode)</b>, <b>Lights ON</b>, keep trying ATC.</div>
+          </div>
+
+          <div class="va-diagrams">
+            <!-- Weather Deviation Top-View SVG -->
+            <div class="va-diag-card">
+              <div class="va-diag-title">No-Clearance Weather Deviation (Top View)</div>
+              <svg viewBox="0 0 320 116" width="100%" height="104" style="display:block;">
+                <line x1="160" y1="108" x2="160" y2="12" stroke="currentColor" stroke-width="2"/>
+                <polygon points="160,6 155,16 165,16" fill="currentColor"/>
+                <circle cx="160" cy="56" r="14" fill="var(--amber-bg)" stroke="var(--amber)" stroke-width="1.5"/>
+                <text x="151" y="60" fill="var(--amber)" font-size="11" font-weight="bold" font-family="sans-serif">CB</text>
+                <path d="M 160 98 Q 112 76 112 56 Q 112 36 142 18" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-dasharray="5,3"/>
+                <path d="M 160 98 Q 208 76 208 56 Q 208 36 178 18" fill="none" stroke="var(--emerald)" stroke-width="2.2" stroke-dasharray="5,3"/>
+                <text x="12" y="28" fill="var(--text-secondary)" font-size="9.5" font-family="sans-serif">Remain at FL</text>
+                <text x="12" y="40" fill="var(--text-secondary)" font-size="9.5" font-family="sans-serif">if &lt; 5 (or 10) NM</text>
+                <text x="218" y="48" fill="var(--emerald)" font-size="9.5" font-weight="bold" font-family="sans-serif">Apply ±300 ft</text>
+                <text x="218" y="60" fill="var(--text-secondary)" font-size="9.5" font-family="sans-serif">at ≥ 5 (or 10) NM</text>
+                <text x="12" y="96" fill="var(--text-muted)" font-size="9" font-family="sans-serif">Return to FL within ~5/10 NM</text>
+              </svg>
+            </div>
+
+            <!-- Level Change Table -->
+            <div class="va-diag-card">
+              <div class="va-diag-title">Level Change Rule (at ≥ 5 NM or FIR Threshold)</div>
+              <table class="wx-ref-table">
+                <thead>
+                  <tr>
+                    <th>Route Track (MAG)</th>
+                    <th>Deviation</th>
+                    <th>Level Change</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td rowspan="2"><strong>EAST</strong><br>000°–179°</td>
+                    <td>LEFT (N)</td>
+                    <td style="color:var(--accent);font-weight:800;">DESCEND 300 ft</td>
+                  </tr>
+                  <tr>
+                    <td>RIGHT (S)</td>
+                    <td style="color:var(--emerald);font-weight:800;">CLIMB 300 ft</td>
+                  </tr>
+                  <tr>
+                    <td rowspan="2"><strong>WEST</strong><br>180°–359°</td>
+                    <td>LEFT (S)</td>
+                    <td style="color:var(--emerald);font-weight:800;">CLIMB 300 ft</td>
+                  </tr>
+                  <tr>
+                    <td>RIGHT (N)</td>
+                    <td style="color:var(--accent);font-weight:800;">DESCEND 300 ft</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="va-mem-bar">
+            <span class="mem-pill">5 NM (10 NM Legacy FIRs)</span>
+            <span class="mem-pill">±300 ft (90 m)</span>
+            <span class="mem-pill">121.5</span>
+            <span class="mem-pill">123.45</span>
+            <span class="mem-pill">Lights ON</span>
           </div>
         </div>
+
         <div id="wxCards" class="cards-stack"></div>
       </div>
     </section>
 
   </main>
 
+  <!-- OFFLINE TIP MODAL -->
+  <div id="offlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="offlineModalTitle">
+    <div class="modal-card">
+      <h3 id="offlineModalTitle">iPad 100% Offline Setup Tip</h3>
+      <ol>
+        <li><strong>Best Method (Files App):</strong> Tap <b>⬇ Save Offline App (.html)</b> to download a standalone copy with your current route &amp; saved <code>.sbb</code> routes embedded inside. Open it anytime from iPad <b>Files</b> with zero internet required.</li>
+        <li><strong>Add to Home Screen (Safari):</strong> Open this app in Safari, tap the <b>Share</b> icon, and select <b>Add to Home Screen</b> for a full-screen, non-refreshing EFB icon.</li>
+        <li><strong>Auto-Saved State:</strong> All inputs, FIR order, tracks, Cruise FL, Night Mode, and <code>.sbb</code> routes auto-save instantly and restore on resume.</li>
+      </ol>
+      <button id="btnCloseModal" type="button" class="btn-efb primary" style="width:100%;">Got It</button>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Optional embedded seed populated automatically when exporting Save Offline App (.html) -->
+  <script id="offline-seed" type="application/json">{}</script>
 
   <script>
     (function () {
       "use strict";
 
       /* ========================================================================
-         1. SAFE STORAGE & ENVIRONMENT HELPERS (NEVER CRASHES IN SANDBOX)
+         1. SAFE STORAGE HELPERS (ZERO CRASHES IN SANDBOX OR PRIVATE MODE)
          ======================================================================== */
-      const memoryStore = {};
-      function safeGetItem(key) {
+      const memStore = {};
+      function safeGet(key) {
         try {
-          const val = window.localStorage.getItem(key);
-          return val !== null ? val : (memoryStore[key] ?? null);
-        } catch (err) {
-          return memoryStore[key] ?? null;
+          const v = window.localStorage.getItem(key);
+          return v !== null ? v : (memStore[key] ?? null);
+        } catch (e) {
+          return memStore[key] ?? null;
         }
       }
-      function safeSetItem(key, value) {
-        memoryStore[key] = value;
-        try {
-          window.localStorage.setItem(key, value);
-        } catch (err) {
-          // Fallback silently to in-memory store
-        }
+      function safeSet(key, val) {
+        memStore[key] = val;
+        try { window.localStorage.setItem(key, val); } catch (e) {}
       }
 
       /* ========================================================================
-         2. ACCURATE GLOBAL FIR DATABASE (85+ FIRs ACROSS ALL ICAO REGIONS)
+         2. ACCURATE GLOBAL FIR DATABASE (85+ FIRs WITH JEPPESEN & *OM DATA)
          ======================================================================== */
-      function makeIcaoFir(code, name, region, note) {
+      function icaoFir(code, name, region, opts = {}) {
         return {
           code,
           name,
           region,
-          status: "icao",
-          pillLabel: "ICAO",
-          statusTitle: "ICAO STANDARD",
-          turnAngle: 30,
-          turnDir: "LR",
-          offsetText: "5.0 NM (9.3 km)",
-          verticalText: "±500 ft (±1,000 ft > FL410) or Descend < FL290",
-          wxThresholdNm: 5.0,
-          note: note || "ICAO Doc 4444 Sec. 15.2.2: Turn ≥30° L/R to establish 5.0 NM parallel offset before changing level (or minimize descent rate if unable). Right preferred if L/R equal due to opposite-direction SLOP."
+          aliases: opts.aliases || "",
+          turnDir: opts.turnDir || "LR",
+          turnDeg: opts.turnDeg !== undefined ? opts.turnDeg : 30,
+          offsetNm: opts.offsetNm !== undefined ? opts.offsetNm : 5,
+          wxNm: opts.wxNm || 5,
+          om4515: Boolean(opts.om4515),
+          jepRef: opts.jepRef || "ICAO Doc 4444 Sec 15.2",
+          notes: opts.notes || "ICAO Standard: Turn ≥30° L or R to establish 5 NM parallel offset, same direction. Maintain FL if able until established."
         };
       }
 
       const FIR_DB = [
-        // --- NON-STANDARD: CHINA DOMESTIC (30° RIGHT ONLY) ---
+        // --- EXACT REFERENCE SHEET ENTRIES (APAC / MID / EUR / AFI / E EU) ---
+        icaoFir("WSJC", "Singapore", "APAC", {
+          aliases: "SIN WSSS Changi",
+          wxNm: 5,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "ICAO Standard (LR 30° / 5 NM, Wx 5 NM). Verified CAAS eAIP ENR 1.8."
+        }),
+        icaoFir("WIIF", "Jakarta", "APAC", {
+          aliases: "Indonesia CGK WIII",
+          turnDir: "LR", turnDeg: 90, offsetNm: 25, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "Indonesia State Diff: Turn 90° L or R to 25 NM offset. Wx deviation threshold 10 NM."
+        }),
+        icaoFir("WAAF", "Ujung Pandang", "APAC", {
+          aliases: "Indonesia Makassar DPS WADD SUB WARR",
+          turnDir: "LR", turnDeg: 90, offsetNm: 25, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "Indonesia State Diff: Turn 90° L or R to 25 NM offset. Wx deviation threshold 10 NM."
+        }),
+        icaoFir("VVHM", "Ho Chi Minh", "APAC", {
+          aliases: "Vietnam SGN VVTS",
+          turnDir: "LR", turnDeg: 90, offsetNm: 25, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "Vietnam State Diff: Turn 90° L or R to 25 NM offset. Wx deviation threshold 10 NM."
+        }),
+        icaoFir("VVNB", "Hanoi", "APAC", {
+          aliases: "Vietnam HAN",
+          turnDir: "LR", turnDeg: 90, offsetNm: 25, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "Vietnam State Diff: Turn 90° L or R to 25 NM offset. Wx deviation threshold 10 NM."
+        }),
+        icaoFir("WMFC", "Kuala Lumpur Oceanic", "APAC", {
+          aliases: "Lumpur Oca Malaysia KUL WMKK PEN",
+          turnDir: "LR", turnDeg: 90, offsetNm: 15, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "Lumpur Oceanic State Diff: Turn 90° L or R to 15 NM offset. Wx deviation threshold 10 NM."
+        }),
+        icaoFir("WBFC", "Kota Kinabalu", "APAC", {
+          aliases: "KK BKI WBKK KCH Malaysia Borneo",
+          turnDir: "LR", turnDeg: 30, offsetNm: 5, wxNm: 10,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "ICAO 30°/5 NM for non-weather contingency; 10 NM threshold for Weather Deviation (KK for wx)."
+        }),
+        icaoFir("VTBB", "Bangkok", "APAC", {
+          aliases: "BKK Thailand VTBS HKT",
+          turnDir: "LR", turnDeg: 30, offsetNm: 5, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "ICAO 30°/5 NM baseline; Weather Deviation threshold 10 NM. Check *OM LR 45° / 15 NM."
+        }),
+        icaoFir("VDPF", "Phnom Penh", "APAC", {
+          aliases: "VDPP PNH Cambodia REP",
+          turnDir: "LR", turnDeg: 30, offsetNm: 5, wxNm: 10, om4515: true,
+          jepRef: "Pac, Emer far e, sp",
+          notes: "ICAO 30°/5 NM baseline; Weather Deviation threshold 10 NM. Check *OM LR 45° / 15 NM."
+        }),
+        icaoFir("RPHI", "Manila", "APAC", {
+          aliases: "Philippines MNL RPLL CEB",
+          turnDir: "LR", turnDeg: "X", offsetNm: 25, wxNm: 10, om4515: true,
+          jepRef: "Pac, emer pac, sp",
+          notes: "Manila State Diff: Turn L or R off track (angle at pilot discretion) to 25 NM offset. Wx threshold 10 NM."
+        }),
+        icaoFir("RJJJ", "Fukuoka (Japan Oceanic)", "APAC", {
+          aliases: "Jap Oca Japan Tokyo NRT HND KIX FUK",
+          turnDir: "LR", turnDeg: 30, offsetNm: 5, wxNm: 5, om4515: true,
+          jepRef: "Pac, ATC, State Far e",
+          notes: "ICAO Standard (LR 30° / 5 NM, Wx 5 NM). Check *OM LR 45° / 15 NM."
+        }),
+        icaoFir("YMMM", "Melbourne", "APAC", {
+          aliases: "Australia SYD MEL PER ADL",
+          turnDir: "LR", turnDeg: 30, offsetNm: 5, wxNm: 5, om4515: true,
+          jepRef: "Pac, State Aus, Cont",
+          notes: "Australia ICAO Standard (LR 30° / 5 NM, Wx 5 NM). Check *OM LR 45° / 15 NM."
+        }),
+        icaoFir("YBBB", "Brisbane", "APAC", {
+          aliases: "Australia BNE CNS DRW",
+          turnDir: "LR", turnDeg: 30, offsetNm: 5, wxNm: 5, om4515: true,
+          jepRef: "Pac, State Aus, Cont",
+          notes: "Australia ICAO Standard (LR 30° / 5 NM, Wx 5 NM). Check *OM LR 45° / 15 NM."
+        }),
+        icaoFir("PAZA", "Anchorage Oceanic", "PAC", {
+          aliases: "Alaska USA ANC",
+          wxNm: 5, jepRef: "Pac, State Pac, RVSM"
+        }),
+        icaoFir("NZZO", "Auckland Oceanic", "PAC", {
+          aliases: "New Zealand AKL CHC",
+          wxNm: 5, jepRef: "Pac, State Pac, RVSM"
+        }),
+        icaoFir("KZAK", "Oakland Oceanic", "PAC", {
+          aliases: "USA Pacific SFO LAX",
+          wxNm: 5, jepRef: "Pac, State Pac, RVSM"
+        }),
+        icaoFir("OPKR", "Karachi", "MID", {
+          aliases: "Pakistan KHI",
+          turnDir: "MAINTAIN", turnDeg: 0, offsetNm: 0, wxNm: 5,
+          jepRef: "Mid, Emer, State",
+          notes: "Pakistan State Procedure: MAINTAIN TRACK; coordinate with ATC for emergency descent."
+        }),
+        icaoFir("OPLR", "Lahore", "MID", {
+          aliases: "Pakistan LHE ISB",
+          turnDir: "MAINTAIN", turnDeg: 0, offsetNm: 0, wxNm: 5,
+          jepRef: "Mid, Emer, State",
+          notes: "Pakistan State Procedure: MAINTAIN TRACK; coordinate with ATC for emergency descent."
+        }),
+        icaoFir("EGTT", "London", "EUR", {
+          aliases: "UK Britain LHR LGW MAN",
+          turnDir: "MAINTAIN", turnDeg: 0, offsetNm: 0, wxNm: 5,
+          jepRef: "Eu, Emer, State",
+          notes: "UK Radar-Monitored Airspace: MAINTAIN TRACK (0° turn); squawk 7700 and obtain immediate ATC clearance."
+        }),
+        icaoFir("EGPX", "Scottish", "EUR", {
+          aliases: "UK Scotland EDI GLA",
+          turnDir: "MAINTAIN", turnDeg: 0, offsetNm: 0, wxNm: 5,
+          jepRef: "Eu, Emer, State",
+          notes: "UK Radar-Monitored Airspace: MAINTAIN TRACK (0° turn); squawk 7700 and obtain immediate ATC clearance."
+        }),
+
+        // --- CHINA (STRICT RIGHT ONLY: 30° R, 5 NM / 10 KM) ---
         ...[
-          ["ZBPE", "Beijing"],
-          ["ZSHA", "Shanghai"],
-          ["ZGZU", "Guangzhou"],
-          ["ZPKM", "Kunming"],
-          ["ZWUQ", "Urumqi"],
-          ["ZLHW", "Lanzhou"],
-          ["ZYSH", "Shenyang"],
-          ["ZHWH", "Wuhan"]
-        ].map(([code, name]) => ({
-          code,
-          name,
-          region: "China Domestic",
-          status: "right-only",
-          pillLabel: "RIGHT ONLY",
-          statusTitle: "NON-STANDARD: RIGHT ONLY",
-          turnAngle: 30,
-          turnDir: "RIGHT_ONLY",
-          offsetText: "10 km (5.0 NM) RIGHT",
-          verticalText: "Climb or descend once established on 10 km parallel offset",
-          wxThresholdNm: 5.0,
-          note: "China Domestic RVSM / Rapid Descent: Turn 30° RIGHT ONLY, fly 20 km out, then turn left to parallel 10 km (5.0 NM) right of track. Return to route when appropriate watching for airway traffic."
+          ["ZBPE", "Beijing", "PEK PKX"],
+          ["ZSHA", "Shanghai", "PVG SHA"],
+          ["ZGZU", "Guangzhou", "CAN SZX"],
+          ["ZPKM", "Kunming", "KMG"],
+          ["ZWUQ", "Urumqi", "URC"],
+          ["ZLHW", "Lanzhou", "LHW"],
+          ["ZYSH", "Shenyang", "SHE"],
+          ["ZHWH", "Wuhan", "WUH"],
+          ["ZJSA", "Sanya", "SYX HAK (Verify Oceanic AIP SUP)"]
+        ].map(([c, n, al]) => icaoFir(c, n, "China", {
+          aliases: "China " + al,
+          turnDir: "R", turnDeg: 30, offsetNm: 5, wxNm: 5,
+          jepRef: "E Eu, Atc China, RVSM",
+          notes: c === "ZJSA"
+            ? "China RVSM: Turn 30° RIGHT ONLY to 5 NM (10 km) offset. Note: Verify Sanya Oceanic AIP SUP if operating in oceanic portion."
+            : "China RVSM: Turn 30° RIGHT ONLY (fly 20 km out, turn left to parallel 10 km / 5 NM right of track)."
         })),
 
-        // --- NON-STANDARD OCEANIC (SANYA) ---
-        {
-          code: "ZJSA",
-          name: "Sanya Oceanic",
-          region: "APAC",
-          status: "legacy",
-          pillLabel: "LEGACY 90°",
-          statusTitle: "NON-STANDARD OCEANIC",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "25 NM",
-          verticalText: "Climb or descend 500 ft once established on 25 NM offset",
-          wxThresholdNm: 10.0,
-          note: "Distinct from China domestic 30°R/10 km rule: Oceanic portion specifies 90° L/R turn to 25 NM parallel offset, then ±500 ft. Verify latest CAAC AIP SUP."
-        },
+        // --- MUSCAT & SOUTH ASIA ---
+        icaoFir("OOMM", "Muscat", "MID", {
+          aliases: "Oman MCT",
+          turnDir: "LR", turnDeg: 90, offsetNm: "25/mid", wxNm: 10,
+          jepRef: "Mid, Emer, Sp",
+          notes: "Muscat State Diff: Turn 90° L or R to 25 NM or midpoint between tracks. Wx threshold 10 NM."
+        }),
+        icaoFir("VCCF", "Colombo", "APAC", {
+          aliases: "Sri Lanka CMB",
+          turnDir: "LR", turnDeg: "X", offsetNm: 25, wxNm: 10,
+          jepRef: "Mid, Emer, Sp",
+          notes: "Colombo State Diff: Turn L or R off track (angle at pilot discretion) to 25 NM offset. Wx threshold 10 NM."
+        }),
+        icaoFir("VRMF", "Male", "APAC", {
+          aliases: "Maldives MLE",
+          turnDir: "LR", turnDeg: "X", offsetNm: 25, wxNm: 10,
+          jepRef: "Mid, Emer, Sp",
+          notes: "Male State Diff: Turn L or R off track (angle at pilot discretion) to 25 NM offset. Wx threshold 10 NM."
+        }),
+        icaoFir("VGFR", "Dhaka Oceanic", "APAC", {
+          aliases: "Bangladesh DAC",
+          turnDir: "LR", turnDeg: "X", offsetNm: 25, wxNm: 10,
+          jepRef: "Mid, Emer, Sp",
+          notes: "Dhaka Oceanic State Diff: Turn L or R off track (angle at pilot discretion) to 25 NM offset. Wx threshold 10 NM."
+        }),
 
-        // --- LEGACY NON-STANDARD (90° L/R, 15 NM, WX 10 NM) ---
-        {
-          code: "WMFC",
-          name: "Kuala Lumpur Oceanic",
-          region: "APAC",
-          status: "legacy",
-          pillLabel: "LEGACY 90°",
-          statusTitle: "LEGACY NON-STANDARD",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM",
-          verticalText: "±500 ft once established on 15 NM offset (or < FL290 / > FL400)",
-          wxThresholdNm: 10.0,
-          note: "Malaysia eAIP ENR 1.8 retains legacy 90° L/R turn to 15 NM offset and 10 NM weather deviation threshold."
-        },
-        {
-          code: "OOMM",
-          name: "Muscat",
-          region: "MID",
-          status: "legacy",
-          pillLabel: "LEGACY 90°",
-          statusTitle: "LEGACY NON-STANDARD",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM",
-          verticalText: "±500 ft once established on 15 NM offset",
-          wxThresholdNm: 10.0,
-          note: "Oman eAIP ENR 1.8 retains legacy Doc 7030 90° L/R turn to 15 NM offset and 10 NM weather deviation threshold."
-        },
-        {
-          code: "GVSC",
-          name: "Sal Oceanic",
-          region: "AFI",
-          status: "legacy",
-          pillLabel: "LEGACY 90°",
-          statusTitle: "LEGACY NON-STANDARD",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM (28 km)",
-          verticalText: "±500 ft (150 m) once established on 15 NM offset",
-          wxThresholdNm: 10.0,
-          note: "Cabo Verde ASA eAIP ENR 2.1 retains legacy 90° L/R turn to 15 NM offset and 10 NM (19 km) weather deviation threshold."
-        },
-        {
-          code: "SOOO",
-          name: "Cayenne",
-          region: "SAM/CAR",
-          status: "legacy",
-          pillLabel: "LEGACY 90°",
-          statusTitle: "LEGACY NON-STANDARD",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM",
-          verticalText: "±500 ft once established on 15 NM offset",
-          wxThresholdNm: 10.0,
-          note: "French SIA AIP ENR 1.8.5 historically publishes 90° L/R turn to 15 NM offset and 10 NM weather deviation threshold."
-        },
-        {
-          code: "NTTT",
-          name: "Tahiti",
-          region: "PAC",
-          status: "legacy",
-          pillLabel: "LEGACY 90°",
-          statusTitle: "LEGACY NON-STANDARD",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM",
-          verticalText: "±500 ft once established on 15 NM offset",
-          wxThresholdNm: 10.0,
-          note: "French SIA AIP historically publishes 90° L/R turn to 15 NM offset and 10 NM weather deviation threshold."
-        },
-
-        // --- VERIFY LATEST AIP (HISTORICALLY LEGACY) ---
-        {
-          code: "VVHM",
-          name: "Ho Chi Minh",
-          region: "APAC",
-          status: "verify",
-          pillLabel: "VERIFY AIP",
-          statusTitle: "VERIFY LATEST AIP",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM (Verify 5.0 NM)",
-          verticalText: "±500 ft once established on offset",
-          wxThresholdNm: 10.0,
-          note: "Historically 90° L/R to 15 NM (10 NM wx). VATM issued ENR 1.8 contingency updates in AIRAC 01/25 & 01/26 — verify active VATM eAIP ENR 1.8 before entry."
-        },
-        {
-          code: "VVNB",
-          name: "Hanoi",
-          region: "APAC",
-          status: "verify",
-          pillLabel: "VERIFY AIP",
-          statusTitle: "VERIFY LATEST AIP",
-          turnAngle: 90,
-          turnDir: "LR",
-          offsetText: "15 NM (Verify 5.0 NM)",
-          verticalText: "±500 ft once established on offset",
-          wxThresholdNm: 10.0,
-          note: "Historically 90° L/R to 15 NM (10 NM wx). VATM issued ENR 1.8 contingency updates in AIRAC 01/25 & 01/26 — verify active VATM eAIP ENR 1.8 before entry."
-        },
-        {
-          code: "VHHK",
-          name: "Hong Kong",
-          region: "APAC",
-          status: "verify",
-          pillLabel: "VERIFY AIP",
-          statusTitle: "VERIFY LATEST AIP",
-          turnAngle: 30,
-          turnDir: "LR",
-          offsetText: "5.0 NM (Verify 15 NM)",
-          verticalText: "±500 ft (±1,000 ft > FL410) or Descend < FL290",
-          wxThresholdNm: 5.0,
-          note: "Verify latest Hong Kong CAD eAIP ENR 1.8 to confirm full 5.0 NM harmonization across all sub-sections (older text referenced 15 NM)."
-        },
-
-        // --- APAC (ICAO STANDARD) ---
+        // --- CENTRAL ASIA (STRICT RIGHT ONLY: 30° R, 10.8 NM / 20 KM) ---
         ...[
-          ["WSJC", "Singapore", "Verified ICAO Doc 4444 (≥30° L/R, 5.0 NM) in CAAS eAIP ENR 1.8."],
-          ["WBFC", "Kota Kinabalu", "ICAO Standard; verify against WMFC legacy text when transiting Malaysian airspace."],
-          ["WIIF", "Jakarta"],
-          ["WAAF", "Ujung Pandang"],
-          ["VTBB", "Bangkok"],
-          ["RPHI", "Manila"],
-          ["RCAA", "Taipei"],
-          ["RJJJ", "Fukuoka"],
-          ["RKRR", "Incheon"],
-          ["VABF", "Mumbai", "India oceanic FIR harmonized to ICAO Doc 4444 (≥30° L/R, 5.0 NM)."],
-          ["VOMF", "Chennai", "India oceanic FIR harmonized to ICAO Doc 4444 (≥30° L/R, 5.0 NM)."],
-          ["VECF", "Kolkata", "India oceanic FIR harmonized to ICAO Doc 4444 (≥30° L/R, 5.0 NM)."],
-          ["VIDF", "Delhi"],
-          ["VCCF", "Colombo"],
-          ["VRMF", "Male"],
-          ["VYYY", "Yangon"],
-          ["VLVT", "Vientiane"],
-          ["VDPP", "Phnom Penh"],
-          ["VGFR", "Dhaka"],
-          ["VNSM", "Kathmandu"],
-          ["OPKR", "Karachi"],
-          ["OPLR", "Lahore"],
-          ["OAKX", "Kabul"],
-          ["YMMM", "Melbourne"],
-          ["YBBB", "Brisbane"],
-          ["NZZO", "Auckland Oceanic"],
-          ["NZZC", "New Zealand"],
-          ["NFFF", "Nadi"],
-          ["AYPM", "Port Moresby"]
-        ].map(([c, n, note]) => makeIcaoFir(c, n, "APAC", note)),
+          ["UTAA", "Ashgabat", "Turkmenistan ASB"],
+          ["UTAV", "Turkmenabat", "Turkmenistan"],
+          ["UAAA", "Almaty", "Kazakhstan ALA"],
+          ["UACC", "Astana", "Kazakhstan NQZ"],
+          ["UATE", "Aktau", "Kazakhstan SCO"],
+          ["UATT", "Aktobe", "Kazakhstan AKX"],
+          ["UASS", "Shymkent", "Kazakhstan CIT"],
+          ["UTTR", "Tashkent", "Uzbekistan TAS"],
+          ["UTSD", "Samarkand", "Uzbekistan SKD"],
+          ["UTNR", "Nukus", "Uzbekistan NCU"]
+        ].map(([c, n, al]) => icaoFir(c, n, "Central Asia", {
+          aliases: al,
+          turnDir: "R", turnDeg: 30, offsetNm: 10.8, wxNm: 5,
+          jepRef: "E Eu, Emer, State E Eu",
+          notes: "Central Asia State Procedure: Turn 30° RIGHT ONLY to establish 10.8 NM (20 km) parallel offset right of track."
+        })),
 
-        // --- NORTH ATLANTIC (NAT - ICAO STANDARD) ---
-        ...[
-          ["CZQX", "Gander Oceanic"],
-          ["EGGX", "Shanwick Oceanic"],
-          ["BIRD", "Reykjavik"],
-          ["LPPO", "Santa Maria Oceanic"],
-          ["KZNY", "New York Oceanic"],
-          ["ENOB", "Bodø Oceanic"]
-        ].map(([c, n]) => makeIcaoFir(
-          c, n, "NAT",
-          "NAT Doc 007 (ICAO Doc 4444): Turn ≥30° L/R to 5.0 NM offset. If on an outer OTS track, turn AWAY from the Organized Track System."
-        )),
+        // --- MAURITIUS ---
+        icaoFir("FIMM", "Mauritius", "AFI", {
+          aliases: "MRU",
+          turnDir: "LR", turnDeg: 90, offsetNm: 15, wxNm: 10,
+          jepRef: "Africa, Emer proc Afr, Sp",
+          notes: "Mauritius State Diff: Turn 90° L or R to 15 NM offset. Wx threshold 10 NM."
+        }),
 
-        // --- PACIFIC & NORTH AMERICA (PAC / NAM - ICAO STANDARD) ---
+        // --- *OM 45° / 15 NM ADDITIONAL FIRs (HKG, TPE, INDIAN OCA) ---
+        icaoFir("VHHK", "Hong Kong", "APAC", {
+          aliases: "HKG VHHH Macau MFM",
+          om4515: true, jepRef: "Pac, Emer far e, sp",
+          notes: "ICAO 30°/5 NM baseline. Check *OM LR 45° / 15 NM."
+        }),
+        icaoFir("RCAA", "Taipei", "APAC", {
+          aliases: "TPE Taiwan RCTP KHH",
+          om4515: true, jepRef: "Pac, Emer far e, sp",
+          notes: "ICAO 30°/5 NM baseline. Check *OM LR 45° / 15 NM."
+        }),
         ...[
-          ["KZAK", "Oakland Oceanic"],
-          ["PAZA", "Anchorage Oceanic"],
-          ["KZHU", "Houston Oceanic"],
-          ["KZMA", "Miami Oceanic"],
-          ["CZVR", "Vancouver"],
-          ["CZEG", "Edmonton"]
-        ].map(([c, n]) => makeIcaoFir(
-          c, n, "PAC",
-          "FAA AIP ENR 7.3 / ICAO Doc 4444: Turn ≥30° L/R to 5.0 NM offset before level change (or minimize descent rate if unable)."
-        )),
+          ["VABF", "Mumbai (Indian Oca)", "India BOM AMD GOI"],
+          ["VOMF", "Chennai (Indian Oca)", "India MAA BLR HYD COK TRV"],
+          ["VECF", "Kolkata (Indian Oca)", "India CCU"],
+          ["VIDF", "Delhi", "India DEL"]
+        ].map(([c, n, al]) => icaoFir(c, n, "APAC", {
+          aliases: al, om4515: true, jepRef: "Mid, Emer, Sp",
+          notes: "India ICAO 30°/5 NM baseline. Check *OM LR 45° / 15 NM."
+        })),
 
-        // --- MIDDLE EAST (MID - ICAO STANDARD) ---
-        ...[
-          ["OMAE", "Emirates"],
-          ["OEJD", "Jeddah"],
-          ["OBBI", "Bahrain"],
-          ["OIIX", "Tehran"],
-          ["OYSC", "Sanaa"],
-          ["OJAC", "Amman"],
-          ["OKAC", "Kuwait"],
-          ["OTDF", "Doha"],
-          ["ORBB", "Baghdad"]
-        ].map(([c, n]) => makeIcaoFir(c, n, "MID")),
+        // --- LEGACY OCEANIC EXCEPTIONS ---
+        icaoFir("GVSC", "Sal Oceanic", "AFI", {
+          aliases: "Cabo Verde",
+          turnDir: "LR", turnDeg: 90, offsetNm: 15, wxNm: 10,
+          jepRef: "AFI eAIP ENR 2.1",
+          notes: "Cabo Verde Sal Oceanic legacy 90° L/R to 15 NM offset; Wx threshold 10 NM."
+        }),
+        icaoFir("SOOO", "Cayenne", "SAM/CAR", {
+          aliases: "French Guiana",
+          turnDir: "LR", turnDeg: 90, offsetNm: 15, wxNm: 10,
+          jepRef: "France SIA AIP ENR 1.8",
+          notes: "French SIA AIP legacy 90° L/R to 15 NM offset; Wx threshold 10 NM."
+        }),
+        icaoFir("NTTT", "Tahiti", "PAC", {
+          aliases: "French Polynesia PPT",
+          turnDir: "LR", turnDeg: 90, offsetNm: 15, wxNm: 10,
+          jepRef: "France SIA AIP ENR 1.8",
+          notes: "French SIA AIP legacy 90° L/R to 15 NM offset; Wx threshold 10 NM."
+        }),
 
-        // --- EUROPE (EUR - RADAR / CONTINENTAL) ---
+        // --- NORTH ATLANTIC (NAT) ---
         ...[
-          ["EGTT", "London"],
-          ["EGPX", "Scottish"],
-          ["EISN", "Shannon"],
-          ["LFFF", "Paris"],
-          ["LFMM", "Marseille"],
-          ["EDGG", "Langen"],
-          ["EDUU", "Rhein"],
-          ["EHAA", "Amsterdam"],
-          ["EBBU", "Brussels"],
-          ["LSAS", "Switzerland"],
-          ["LOVV", "Vienna"],
-          ["LIRR", "Roma"],
-          ["LIMM", "Milano"],
-          ["LECM", "Madrid"],
-          ["LPPC", "Lisboa"],
-          ["ESAA", "Sweden"],
-          ["EFIN", "Helsinki"],
-          ["EPWW", "Warsaw"],
-          ["LKAA", "Praha"],
-          ["LHCC", "Budapest"],
-          ["LRBB", "Bucharest"],
-          ["LGGG", "Athinai"],
-          ["LTAA", "Ankara"],
-          ["UUWV", "Moscow"]
-        ].map(([c, n]) => makeIcaoFir(
-          c, n, "EUR",
-          "Dense radar-controlled continental airspace: Squawk 7700, turn off airway as appropriate, and obtain immediate ATC clearance. ICAO 30°/5.0 NM applies in procedural/uncontrolled portions."
-        )),
+          ["CZQX", "Gander Oceanic", "Canada NAT"],
+          ["EGGX", "Shanwick Oceanic", "UK Ireland NAT"],
+          ["BIRD", "Reykjavik", "Iceland NAT"],
+          ["LPPO", "Santa Maria Oceanic", "Portugal NAT"],
+          ["KZNY", "New York Oceanic", "USA JFK EWR NAT"],
+          ["ENOB", "Bodø Oceanic", "Norway NAT"]
+        ].map(([c, n, al]) => icaoFir(c, n, "NAT", {
+          aliases: al, jepRef: "NAT Doc 007 / ICAO 4444",
+          notes: "NAT Doc 007: Turn ≥30° L/R to 5 NM offset. If on outer OTS track, turn AWAY from the Organized Track System."
+        })),
 
-        // --- AFRICA & INDIAN OCEAN (AFI - ICAO STANDARD) ---
+        // --- EUROPE (EUR) ---
         ...[
-          ["FAJO", "Johannesburg Oceanic"],
-          ["FAJA", "Johannesburg"],
-          ["FIMM", "Mauritius"],
-          ["FSSS", "Seychelles"],
-          ["GOOO", "Dakar Oceanic"],
-          ["DGAC", "Accra"],
-          ["HCSM", "Mogadishu"],
-          ["HKNA", "Nairobi"],
-          ["HECC", "Cairo"],
-          ["DAAA", "Algiers"],
-          ["GMMM", "Casablanca"],
-          ["DNKK", "Kano"]
-        ].map(([c, n]) => makeIcaoFir(c, n, "AFI")),
+          ["LFFF", "Paris", "France CDG"],
+          ["EDGG", "Langen", "Germany FRA"],
+          ["EDUU", "Rhein", "Germany MUC"],
+          ["EHAA", "Amsterdam", "Netherlands AMS EHAM"],
+          ["EBBU", "Brussels", "Belgium BRU"],
+          ["LSAS", "Switzerland", "Zurich ZRH"],
+          ["LIRR", "Roma", "Italy FCO MXP"],
+          ["LECM", "Madrid", "Spain MAD BCN"],
+          ["LOVV", "Vienna", "Austria VIE"],
+          ["LGGG", "Athinai", "Greece ATH"],
+          ["LTAA", "Ankara", "Turkey IST"],
+          ["ESAA", "Sweden", "ARN"],
+          ["EFIN", "Helsinki", "Finland HEL"],
+          ["EKDK", "Copenhagen", "Denmark CPH"]
+        ].map(([c, n, al]) => icaoFir(c, n, "EUR", {
+          aliases: al, jepRef: "EUR Radar / ICAO 4444"
+        })),
 
-        // --- SOUTH AMERICA & CARIBBEAN (SAM/CAR - ICAO STANDARD) ---
+        // --- MIDDLE EAST (MID) ---
         ...[
-          ["SBAO", "Atlantico"],
-          ["SBRE", "Recife"],
-          ["SBBS", "Brasilia"],
-          ["SAEF", "Ezeiza"],
-          ["SCEZ", "Santiago"],
-          ["SCIZ", "Isla de Pascua"],
-          ["TTZP", "Piarco"],
-          ["TJZS", "San Juan"],
-          ["MKJK", "Kingston"],
-          ["MUFH", "Habana"],
-          ["SKED", "Bogota"],
-          ["SPIM", "Lima"],
-          ["SVZM", "Maiquetia"]
-        ].map(([c, n]) => makeIcaoFir(c, n, "SAM/CAR"))
+          ["OMAE", "Emirates", "UAE Dubai DXB AUH"],
+          ["OEJD", "Jeddah", "Saudi Arabia JED RUH"],
+          ["OBBI", "Bahrain", "BAH DOH"],
+          ["OIIX", "Tehran", "Iran IKA"],
+          ["OYSC", "Sanaa", "Yemen"],
+          ["ORBB", "Baghdad", "Iraq BGW"],
+          ["OJAC", "Amman", "Jordan AMM"],
+          ["OKAC", "Kuwait", "KWI"],
+          ["HECC", "Cairo", "Egypt CAI"]
+        ].map(([c, n, al]) => icaoFir(c, n, "MID", { aliases: al })),
+
+        // --- OTHER APAC ---
+        ...[
+          ["RKRR", "Incheon", "Korea ICN Seoul"],
+          ["VYYF", "Yangon", "Myanmar RGN VYYY"],
+          ["VLVT", "Vientiane", "Laos VTE"],
+          ["NFFF", "Nadi", "Fiji NAN"],
+          ["AYPM", "Port Moresby", "PNG POM"]
+        ].map(([c, n, al]) => icaoFir(c, n, "APAC", { aliases: al })),
+
+        // --- AFRICA (AFI) ---
+        ...[
+          ["FAJO", "Johannesburg Oceanic", "South Africa JNB CPT"],
+          ["FAJA", "Johannesburg", "South Africa JNB"],
+          ["FSSS", "Seychelles", "SEZ"],
+          ["GOOO", "Dakar Oceanic", "Senegal DSS"],
+          ["HCSM", "Mogadishu", "Somalia"],
+          ["HKNA", "Nairobi", "Kenya NBO"],
+          ["DGAC", "Accra", "Ghana ACC"]
+        ].map(([c, n, al]) => icaoFir(c, n, "AFI", { aliases: al })),
+
+        // --- NAM / SAM / CAR ---
+        ...[
+          ["KZHU", "Houston Oceanic", "USA IAH"],
+          ["KZMA", "Miami Oceanic", "USA MIA"],
+          ["KZLA", "Los Angeles", "USA LAX"],
+          ["KZSE", "Seattle", "USA SEA"],
+          ["CZYZ", "Toronto", "Canada YYZ"],
+          ["CZVR", "Vancouver", "Canada YVR"],
+          ["CZEG", "Edmonton", "Canada YEG"],
+          ["SBAO", "Atlantico", "Brazil"],
+          ["SAEF", "Ezeiza", "Argentina EZE"],
+          ["SCEZ", "Santiago", "Chile SCL"],
+          ["TTZP", "Piarco", "Trinidad"],
+          ["TJZS", "San Juan", "Puerto Rico"]
+        ].map(([c, n, al]) => icaoFir(c, n, "NAM/SAM", { aliases: al }))
       ];
 
       const FIR_MAP = new Map(FIR_DB.map(f => [f.code, f]));
-
-      const REGION_GROUPS = [
-        "China Domestic",
-        "APAC",
-        "MID",
-        "NAT",
-        "PAC",
-        "EUR",
-        "AFI",
-        "SAM/CAR"
-      ];
+      const REGION_ORDER = ["APAC", "China", "Central Asia", "MID", "EUR", "NAT", "PAC", "AFI", "NAM/SAM"];
 
       /* ========================================================================
-         3. STATE MANAGEMENT & PERSISTENCE
+         3. STATE MANAGEMENT & PERSISTENCE (NO beforeunload -> BFCACHE SAFE!)
          ======================================================================== */
-      const STATE_KEY = "efb_briefing_state_v2";
-      const SBB_KEY = "efb_saved_sbb_routes_v2";
+      const STATE_KEY = "efb_inflight_brief_state_v3";
+      const SBB_KEY = "efb_inflight_brief_sbb_v3";
 
-      function makeId() {
-        return "r_" + Math.random().toString(36).slice(2, 9);
-      }
-
-      function normalizeTrk(val) {
-        const n = parseInt(String(val).replace(/[^0-9]/g, ""), 10);
+      function makeId() { return "f_" + Math.random().toString(36).slice(2, 9); }
+      function normTrk(v) {
+        const n = parseInt(String(v).replace(/[^0-9]/g, ""), 10);
         if (isNaN(n)) return 0;
         return ((n % 360) + 360) % 360;
       }
-
-      function padTrk(n) {
-        return String(normalizeTrk(n)).padStart(3, "0");
+      function pad3(n) { return String(normTrk(n)).padStart(3, "0"); }
+      function fmtHdg(n) { const h = normTrk(n); return String(h === 0 ? 360 : h).padStart(3, "0"); }
+      function addDeg(trk, d) { return ((normTrk(trk) + d) % 360 + 360) % 360; }
+      function isEast(trk) { const t = normTrk(trk); return t >= 0 && t <= 179; }
+      function validIata(s) { return /^[A-Z]{3}$/.test(String(s || "").trim().toUpperCase()); }
+      function esc(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
-      function formatHdg(n) {
-        const h = normalizeTrk(n);
-        return String(h === 0 ? 360 : h).padStart(3, "0");
-      }
-
-      function addDeg(trk, delta) {
-        return ((normalizeTrk(trk) + delta) % 360 + 360) % 360;
-      }
-
-      function isEastbound(trk) {
-        const t = normalizeTrk(trk);
-        return t >= 0 && t <= 179;
-      }
-
-      function isValidIata(str) {
-        return /^[A-Z]{3}$/.test(String(str || "").trim().toUpperCase());
-      }
-
-      function createInitialState() {
+      function defaultState() {
         return {
-          globalTrk: 15,
+          avgTrk: 315,
+          cruiseFl: "350",
           depIata: "",
           arrIata: "",
-          viewMode: "both", // 'both' | 'rapid' | 'wx'
-          sessionLocked: true,
-          firList: [
-            { id: makeId(), code: "WSJC", trk: 15, isCustomTrk: false },
-            { id: makeId(), code: "VVHM", trk: 15, isCustomTrk: false },
-            { id: makeId(), code: "ZGZU", trk: 15, isCustomTrk: false }
+          activeFirIndex: 0,
+          activeSectionTab: "both",
+          nightMode: true,
+          showOmNotes: true,
+          showVisualAids: true,
+          routeRows: [
+            { id: makeId(), firCode: "WSJC", trk: 315, customTrk: false },
+            { id: makeId(), firCode: "WMFC", trk: 315, customTrk: false },
+            { id: makeId(), firCode: "VTBB", trk: 315, customTrk: false }
           ]
         };
       }
 
-      function loadState() {
-        const raw = safeGetItem(STATE_KEY);
-        if (!raw) return createInitialState();
+      function readOfflineSeed() {
         try {
-          const parsed = JSON.parse(raw);
-          if (!parsed || !Array.isArray(parsed.firList) || parsed.firList.length === 0) {
-            return createInitialState();
-          }
-          return {
-            globalTrk: normalizeTrk(parsed.globalTrk ?? 15),
-            depIata: String(parsed.depIata || "").toUpperCase().slice(0, 3),
-            arrIata: String(parsed.arrIata || "").toUpperCase().slice(0, 3),
-            viewMode: ["both", "rapid", "wx"].includes(parsed.viewMode) ? parsed.viewMode : "both",
-            sessionLocked: parsed.sessionLocked !== false,
-            firList: parsed.firList.map(item => ({
-              id: item.id || makeId(),
-              code: FIR_MAP.has(item.code) ? item.code : "WSJC",
-              trk: normalizeTrk(item.trk ?? parsed.globalTrk ?? 15),
-              isCustomTrk: Boolean(item.isCustomTrk)
-            }))
-          };
-        } catch (err) {
-          return createInitialState();
+          const el = document.getElementById("offline-seed");
+          if (!el || !el.textContent.trim()) return null;
+          const parsed = JSON.parse(el.textContent);
+          return parsed && typeof parsed === "object" ? parsed : null;
+        } catch (e) {
+          return null;
         }
       }
 
-      function loadSavedRoutes() {
-        const raw = safeGetItem(SBB_KEY);
-        if (!raw) return [];
-        try {
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (err) {
-          return [];
+      function hydrateState() {
+        let raw = safeGet(STATE_KEY);
+        let parsed = null;
+        if (raw) {
+          try { parsed = JSON.parse(raw); } catch (e) {}
         }
+        if (!parsed) {
+          const seed = readOfflineSeed();
+          if (seed && seed.state) parsed = seed.state;
+        }
+        if (!parsed || !Array.isArray(parsed.routeRows) || parsed.routeRows.length === 0) {
+          return defaultState();
+        }
+        return {
+          avgTrk: normTrk(parsed.avgTrk ?? 315),
+          cruiseFl: String(parsed.cruiseFl || "").replace(/[^0-9]/g, "").slice(0, 3),
+          depIata: String(parsed.depIata || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3),
+          arrIata: String(parsed.arrIata || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3),
+          activeFirIndex: Math.min(Math.max(0, Number(parsed.activeFirIndex) || 0), parsed.routeRows.length - 1),
+          activeSectionTab: ["both", "rapid", "wx"].includes(parsed.activeSectionTab) ? parsed.activeSectionTab : "both",
+          nightMode: parsed.nightMode !== false,
+          showOmNotes: parsed.showOmNotes !== false,
+          showVisualAids: parsed.showVisualAids !== false,
+          routeRows: parsed.routeRows.map(r => ({
+            id: r.id || makeId(),
+            firCode: FIR_MAP.has(r.firCode) ? r.firCode : "WSJC",
+            trk: normTrk(r.trk ?? parsed.avgTrk ?? 315),
+            customTrk: Boolean(r.customTrk)
+          }))
+        };
       }
 
-      let state = loadState();
-      let savedRoutes = loadSavedRoutes();
-
-      function persistState() {
-        safeSetItem(STATE_KEY, JSON.stringify(state));
+      function hydrateSbb() {
+        let raw = safeGet(SBB_KEY);
+        if (raw) {
+          try {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          } catch (e) {}
+        }
+        const seed = readOfflineSeed();
+        if (seed && Array.isArray(seed.savedRoutes)) return seed.savedRoutes;
+        return [];
       }
 
-      function persistSavedRoutes() {
-        safeSetItem(SBB_KEY, JSON.stringify(savedRoutes));
+      let state = hydrateState();
+      let savedRoutes = hydrateSbb();
+
+      function saveState() {
+        safeSet(STATE_KEY, JSON.stringify(state));
+      }
+      function saveSbbStore() {
+        safeSet(SBB_KEY, JSON.stringify(savedRoutes));
       }
 
       /* ========================================================================
-         4. TOAST HELPER
+         4. TOAST & STATUS CLASSIFICATION
          ======================================================================== */
       let toastTimer = null;
       function showToast(msg) {
@@ -1838,420 +2241,348 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2500);
+      }
+
+      function getFirSeverity(fir) {
+        if (fir.turnDir === "R" || fir.turnDir === "MAINTAIN") return "strict";
+        if (fir.turnDeg !== 30 || fir.offsetNm !== 5 || fir.wxNm !== 5 || fir.om4515) return "diff";
+        return "icao";
+      }
+
+      function getFirStatusBadge(fir) {
+        if (fir.turnDir === "R") return { cls: "b-strict", text: "RIGHT ONLY" };
+        if (fir.turnDir === "MAINTAIN") return { cls: "b-strict", text: "MAINTAIN TRACK" };
+        if (fir.turnDeg !== 30 || fir.offsetNm !== 5) return { cls: "b-diff", text: "STATE DIFF" };
+        return { cls: "b-icao", text: "ICAO STANDARD" };
       }
 
       /* ========================================================================
          5. FLOATING SEARCHABLE FIR COMBOBOX PORTAL
          ======================================================================== */
-      let activePortal = null; // { el, inputEl, item, query, filtered, highlightIdx }
+      let portal = null;
 
-      function closePortal(restoreText = true) {
-        if (!activePortal) return;
-        if (restoreText) {
-          const f = FIR_MAP.get(activePortal.item.code);
-          activePortal.inputEl.value = f ? `${f.code} — ${f.name}` : activePortal.item.code;
+      function closePortal(restore = true) {
+        if (!portal) return;
+        if (restore) {
+          const f = FIR_MAP.get(portal.row.firCode);
+          portal.input.value = f ? `${f.code} — ${f.name}` : portal.row.firCode;
         }
-        if (activePortal.el.parentNode) {
-          activePortal.el.parentNode.removeChild(activePortal.el);
-        }
-        activePortal = null;
+        if (portal.el.parentNode) portal.el.parentNode.removeChild(portal.el);
+        portal = null;
       }
 
-      function filterFirs(query) {
-        const q = String(query || "").trim().toLowerCase();
-        if (!q) return FIR_DB.slice();
-        const matches = FIR_DB.filter(f =>
-          f.code.toLowerCase().includes(q) ||
-          f.name.toLowerCase().includes(q) ||
-          f.region.toLowerCase().includes(q)
+      function filterFirs(q) {
+        const term = String(q || "").trim().toLowerCase();
+        if (!term) return FIR_DB.slice();
+        const out = FIR_DB.filter(f =>
+          f.code.toLowerCase().includes(term) ||
+          f.name.toLowerCase().includes(term) ||
+          f.region.toLowerCase().includes(term) ||
+          f.aliases.toLowerCase().includes(term)
         );
-        matches.sort((a, b) => {
-          const ac = a.code.toLowerCase();
-          const bc = b.code.toLowerCase();
-          const aRank = ac === q ? 0 : (ac.startsWith(q) ? 1 : 2);
-          const bRank = bc === q ? 0 : (bc.startsWith(q) ? 1 : 2);
-          if (aRank !== bRank) return aRank - bRank;
-          return ac.localeCompare(bc);
+        out.sort((a, b) => {
+          const ac = a.code.toLowerCase(), bc = b.code.toLowerCase();
+          const ar = ac === term ? 0 : (ac.startsWith(term) ? 1 : 2);
+          const br = bc === term ? 0 : (bc.startsWith(term) ? 1 : 2);
+          return ar !== br ? ar - br : ac.localeCompare(bc);
         });
-        return matches;
+        return out;
       }
 
-      function positionPortal(portalEl, inputEl) {
-        const rect = inputEl.getBoundingClientRect();
-        const width = Math.max(rect.width, 290);
-        const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-        const spaceBelow = window.innerHeight - rect.bottom - 12;
-        const openAbove = spaceBelow < 210 && rect.top > 240;
-
-        portalEl.style.width = width + "px";
-        portalEl.style.left = left + "px";
-        if (openAbove) {
-          portalEl.style.top = "auto";
-          portalEl.style.bottom = (window.innerHeight - rect.top + 4) + "px";
+      function positionPortal(el, input) {
+        const rect = input.getBoundingClientRect();
+        const w = Math.max(rect.width, 290);
+        const left = Math.max(8, Math.min(rect.left, window.innerWidth - w - 8));
+        const below = window.innerHeight - rect.bottom - 12;
+        el.style.width = w + "px";
+        el.style.left = left + "px";
+        if (below < 210 && rect.top > 240) {
+          el.style.top = "auto";
+          el.style.bottom = (window.innerHeight - rect.top + 4) + "px";
         } else {
-          portalEl.style.bottom = "auto";
-          portalEl.style.top = (rect.bottom + 4) + "px";
+          el.style.bottom = "auto";
+          el.style.top = (rect.bottom + 4) + "px";
         }
       }
 
-      function renderPortalItems() {
-        if (!activePortal) return;
-        const { el, filtered, highlightIdx, query } = activePortal;
-
-        if (filtered.length === 0) {
-          el.innerHTML = `<div class="fir-portal-empty">No FIR matching "${escapeHtml(query)}"</div>`;
+      function renderPortalList() {
+        if (!portal) return;
+        const { el, list, hi, q } = portal;
+        if (list.length === 0) {
+          el.innerHTML = `<div style="padding:12px;text-align:center;color:var(--text-muted);font-size:13px;">No FIR matching "${esc(q)}"</div>`;
           return;
         }
-
         let html = "";
-        if (query.trim()) {
-          filtered.forEach((f, idx) => {
-            html += buildPortalItemHtml(f, idx === highlightIdx);
-          });
+        const itemHtml = (f, active) => {
+          const b = getFirStatusBadge(f);
+          return `<div class="portal-item${active ? " active" : ""}" data-code="${f.code}">
+            <div class="portal-left">
+              <span class="portal-code">${f.code}</span>
+              <span class="portal-name">${esc(f.name)}</span>
+            </div>
+            <span class="badge ${b.cls}">${b.text}</span>
+          </div>`;
+        };
+        if (q.trim()) {
+          list.forEach((f, i) => { html += itemHtml(f, i === hi); });
         } else {
-          let flatIdx = 0;
-          REGION_GROUPS.forEach(region => {
-            const group = filtered.filter(f => f.region === region);
-            if (group.length === 0) return;
-            html += `<div class="fir-portal-group">${escapeHtml(region)}</div>`;
-            group.forEach(f => {
-              html += buildPortalItemHtml(f, flatIdx === highlightIdx);
-              flatIdx++;
-            });
+          let idx = 0;
+          REGION_ORDER.forEach(reg => {
+            const grp = list.filter(f => f.region === reg);
+            if (!grp.length) return;
+            html += `<div class="portal-group">${esc(reg)}</div>`;
+            grp.forEach(f => { html += itemHtml(f, idx === hi); idx++; });
           });
         }
-
         el.innerHTML = html;
-
-        el.querySelectorAll(".fir-portal-item").forEach(node => {
-          node.addEventListener("pointerdown", (e) => {
+        el.querySelectorAll(".portal-item").forEach(node => {
+          node.addEventListener("pointerdown", e => {
             e.preventDefault();
-            selectPortalFir(node.dataset.code);
+            pickPortalFir(node.dataset.code);
           });
         });
       }
 
-      function buildPortalItemHtml(f, isActive) {
-        const activeCls = isActive ? " active" : "";
-        return `
-          <div class="fir-portal-item${activeCls}" data-code="${f.code}">
-            <div class="fir-portal-left">
-              <span class="fir-portal-code">${f.code}</span>
-              <span class="fir-portal-name">${escapeHtml(f.name)}</span>
-            </div>
-            <span class="pill pill-${f.status}">${f.pillLabel}</span>
-          </div>
-        `;
-      }
-
-      function selectPortalFir(code) {
-        if (!activePortal) return;
-        const { item, inputEl } = activePortal;
-        item.code = code;
+      function pickPortalFir(code) {
+        if (!portal) return;
+        const { row, input } = portal;
+        row.firCode = code;
         const f = FIR_MAP.get(code);
-        inputEl.value = f ? `${f.code} — ${f.name}` : code;
+        input.value = f ? `${f.code} — ${f.name}` : code;
         closePortal(false);
-        inputEl.blur();
+        input.blur();
+        renderRouteStrip();
         renderBriefing();
-        persistState();
+        saveState();
       }
 
-      function openPortal(inputEl, item, initialQuery = "") {
+      function openPortal(input, row, q = "") {
         closePortal(true);
-        const portalEl = document.createElement("div");
-        portalEl.className = "fir-portal";
-        positionPortal(portalEl, inputEl);
-        document.body.appendChild(portalEl);
-
-        activePortal = {
-          el: portalEl,
-          inputEl,
-          item,
-          query: initialQuery,
-          filtered: filterFirs(initialQuery),
-          highlightIdx: 0
-        };
-        renderPortalItems();
-      }
-
-      function escapeHtml(str) {
-        return String(str || "")
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+        const el = document.createElement("div");
+        el.className = "fir-portal";
+        positionPortal(el, input);
+        document.body.appendChild(el);
+        portal = { el, input, row, q, list: filterFirs(q), hi: 0 };
+        renderPortalList();
       }
 
       /* ========================================================================
-         6. RENDERING FUNCTIONS
+         6. UI RENDERERS
          ======================================================================== */
-      let elGlobalTrk, elGlobalDirPill, elDepIata, elArrIata, elBtnSaveSbb,
-          elBtnLoadSbb, elSbbFileInput, elSbbSavedList, elFirList,
-          elRapidCards, elWxCards, elSecRapid, elSecWx,
-          elNetPill, elNetText, elBtnLock, elLockIcon, elLockLabel;
+      let elAvgTrk, elCruiseFl, elGlobalDir, elDepIata, elArrIata, elBtnSaveSbb,
+          elSbbList, elFirList, elRouteStrip, elRapidCards, elWxCards,
+          elSecRapid, elSecWx, elVaRapid, elVaWx, elBtnOm, elBtnVa, elNightToggle;
 
       function renderAll() {
-        renderLockUI();
-        renderGlobalTrk();
-        renderSbbManager();
-        renderFirList();
+        document.body.classList.toggle("night-mode", state.nightMode);
+        elNightToggle.checked = state.nightMode;
+        renderParams();
+        renderSbbList();
+        renderFirRows();
+        renderRouteStrip();
         renderBriefing();
-        applyViewMode();
-        persistState();
+        applyTabsAndToggles();
+        saveState();
       }
 
-      function renderLockUI() {
-        if (state.sessionLocked) {
-          elBtnLock.className = "btn-efb lock-on";
-          elLockIcon.textContent = "🔒";
-          elLockLabel.textContent = "Session Lock: ON";
-        } else {
-          elBtnLock.className = "btn-efb lock-off";
-          elLockIcon.textContent = "🔓";
-          elLockLabel.textContent = "Session Lock: OFF";
-        }
+      function renderParams() {
+        if (document.activeElement !== elAvgTrk) elAvgTrk.value = pad3(state.avgTrk);
+        if (document.activeElement !== elCruiseFl) elCruiseFl.value = state.cruiseFl;
+        const east = isEast(state.avgTrk);
+        elGlobalDir.textContent = east ? "EAST (000°–179°)" : "WEST (180°–359°)";
+        elGlobalDir.className = "dir-badge " + (east ? "east" : "west");
+        document.querySelectorAll(".fl-chip").forEach(btn => {
+          btn.classList.toggle("active", btn.dataset.fl === state.cruiseFl);
+        });
       }
 
-      function renderGlobalTrk() {
-        if (document.activeElement !== elGlobalTrk) {
-          elGlobalTrk.value = padTrk(state.globalTrk);
-        }
-        const east = isEastbound(state.globalTrk);
-        elGlobalDirPill.textContent = east ? "EAST" : "WEST";
-        elGlobalDirPill.className = "dir-pill " + (east ? "east" : "west");
-      }
-
-      function renderSbbManager() {
+      function renderSbbList() {
         if (document.activeElement !== elDepIata) elDepIata.value = state.depIata;
         if (document.activeElement !== elArrIata) elArrIata.value = state.arrIata;
-        elBtnSaveSbb.disabled = !(isValidIata(state.depIata) && isValidIata(state.arrIata) && state.firList.length > 0);
+        elBtnSaveSbb.disabled = !(validIata(state.depIata) && validIata(state.arrIata) && state.routeRows.length > 0);
 
         if (savedRoutes.length === 0) {
-          elSbbSavedList.innerHTML = `<div class="sbb-empty">No saved routes yet. Enter 3-letter DEP &amp; ARR IATA codes and click Save .sbb.</div>`;
+          elSbbList.innerHTML = `<div class="sbb-empty">Enter 3-letter DEP &amp; ARR IATA codes and tap Save .sbb</div>`;
           return;
         }
-
-        elSbbSavedList.innerHTML = savedRoutes.map((r, idx) => `
+        elSbbList.innerHTML = savedRoutes.map((r, i) => `
           <div class="sbb-item">
-            <button type="button" class="sbb-item-load" data-load-idx="${idx}" title="Load ${escapeHtml(r.filename)}">
-              <span class="sbb-item-name">${escapeHtml(r.depIata)} → ${escapeHtml(r.arrIata)} (${escapeHtml(r.filename)})</span>
-              <span class="sbb-item-meta">${r.firs.length} FIRs · TRK ${padTrk(r.masterTrack)}°M · ${r.firs.map(f => f.code).join(" → ")}</span>
+            <button type="button" class="sbb-load-btn" data-load="${i}">
+              <span class="sbb-load-title">${esc(r.depIata)} → ${esc(r.arrIata)} (${esc(r.filename)})</span>
+              <span class="sbb-load-meta">${r.routeRows.length} FIRs · TRK ${pad3(r.avgTrk)}°M${r.cruiseFl ? " · FL" + esc(r.cruiseFl) : ""}</span>
             </button>
-            <div class="sbb-item-actions">
-              <button type="button" class="icon-btn-sm" data-dl-idx="${idx}" title="Download ${escapeHtml(r.filename)}">⬇</button>
-              <button type="button" class="icon-btn-sm danger" data-del-idx="${idx}" title="Delete ${escapeHtml(r.filename)}">×</button>
+            <div class="sbb-item-btns">
+              <button type="button" class="mini-icon-btn" data-dl="${i}" title="Download .sbb">⬇</button>
+              <button type="button" class="mini-icon-btn del" data-del="${i}" title="Delete">×</button>
             </div>
           </div>
         `).join("");
 
-        elSbbSavedList.querySelectorAll("[data-load-idx]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const r = savedRoutes[Number(btn.dataset.loadIdx)];
-            if (r) {
-              applySbbPayload(r);
-              showToast(`Loaded ${r.filename}`);
-            }
-          });
-        });
-
-        elSbbSavedList.querySelectorAll("[data-dl-idx]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const r = savedRoutes[Number(btn.dataset.dlIdx)];
-            if (r) downloadSbb(r);
-          });
-        });
-
-        elSbbSavedList.querySelectorAll("[data-del-idx]").forEach(btn => {
-          btn.addEventListener("click", () => {
-            const idx = Number(btn.dataset.delIdx);
-            const removed = savedRoutes.splice(idx, 1)[0];
-            persistSavedRoutes();
-            renderSbbManager();
-            if (removed) showToast(`Deleted ${removed.filename}`);
-          });
-        });
+        elSbbList.querySelectorAll("[data-load]").forEach(b => b.addEventListener("click", () => {
+          const r = savedRoutes[Number(b.dataset.load)];
+          if (r) { applySbb(r); showToast(`Loaded ${r.filename}`); }
+        }));
+        elSbbList.querySelectorAll("[data-dl]").forEach(b => b.addEventListener("click", () => {
+          const r = savedRoutes[Number(b.dataset.dl)];
+          if (r) downloadText(JSON.stringify(r, null, 2), r.filename, "application/json");
+        }));
+        elSbbList.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+          const idx = Number(b.dataset.del);
+          const rm = savedRoutes.splice(idx, 1)[0];
+          saveSbbStore();
+          renderSbbList();
+          if (rm) showToast(`Deleted ${rm.filename}`);
+        }));
       }
 
-      function renderFirList() {
+      function renderFirRows() {
         closePortal(false);
         elFirList.innerHTML = "";
 
-        state.firList.forEach((item, idx) => {
-          const row = document.createElement("div");
-          row.className = "fir-row";
-          row.dataset.index = idx;
-          row.setAttribute("role", "listitem");
+        state.routeRows.forEach((row, idx) => {
+          const fir = FIR_MAP.get(row.firCode) || FIR_DB[0];
+          const el = document.createElement("div");
+          el.className = "fir-row" + (idx === state.activeFirIndex ? " active-leg" : "");
+          el.dataset.idx = idx;
+          el.setAttribute("role", "listitem");
 
-          const fir = FIR_MAP.get(item.code);
-          const label = fir ? `${fir.code} — ${fir.name}` : item.code;
-          const trkStr = padTrk(item.trk);
-
-          row.innerHTML = `
-            <div class="row-order-ctrl">
-              <div class="drag-handle" data-drag="true" title="Drag to reorder">
-                <span class="seq-badge">${idx + 1}</span>
+          el.innerHTML = `
+            <div class="row-order">
+              <div class="drag-handle" data-drag="1" title="Drag to reorder or tap to set Active FIR">
+                <span class="seq-btn">${idx + 1}</span>
                 <span class="drag-dots">⠿</span>
               </div>
-              <div class="move-stack">
-                <button type="button" class="btn-move" data-move="up" aria-label="Move FIR up" ${idx === 0 ? "disabled" : ""}>▲</button>
-                <button type="button" class="btn-move" data-move="down" aria-label="Move FIR down" ${idx === state.firList.length - 1 ? "disabled" : ""}>▼</button>
+              <div class="move-btns">
+                <button type="button" class="btn-mv" data-mv="up" aria-label="Move up" ${idx === 0 ? "disabled" : ""}>▲</button>
+                <button type="button" class="btn-mv" data-mv="dn" aria-label="Move down" ${idx === state.routeRows.length - 1 ? "disabled" : ""}>▼</button>
               </div>
             </div>
-            <div class="fir-combo-wrap">
-              <input type="text" class="fir-combo-input" value="${escapeHtml(label)}" placeholder="Search FIR..." autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="FIR ${idx + 1}">
-              <button type="button" class="fir-combo-toggle" tabindex="-1" aria-label="Toggle FIR dropdown">▾</button>
+            <div class="combo-wrap">
+              <input type="text" class="combo-input" value="${esc(fir.code + " — " + fir.name)}" placeholder="Search FIR..." autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" aria-label="FIR ${idx + 1}">
+              <button type="button" class="combo-caret" tabindex="-1" aria-label="Open FIR list">▾</button>
             </div>
             <div class="row-trk-wrap">
-              <input type="text" inputmode="numeric" maxlength="3" class="row-trk-input${item.isCustomTrk ? " custom" : ""}" value="${trkStr}" aria-label="FIR ${idx + 1} Track">
-              ${item.isCustomTrk ? `<button type="button" class="btn-reset-trk" title="Reset to Global Average TRK">↺</button>` : ""}
+              <input type="text" inputmode="numeric" maxlength="3" class="row-trk-input${row.customTrk ? " custom" : ""}" value="${pad3(row.trk)}" aria-label="FIR ${idx + 1} Track">
+              ${row.customTrk ? `<button type="button" class="btn-trk-reset" title="Reset to Average TRK">↺</button>` : ""}
             </div>
-            <button type="button" class="btn-remove-fir" aria-label="Remove FIR ${idx + 1}" ${state.firList.length <= 1 ? "disabled" : ""}>−</button>
+            <button type="button" class="btn-rm" aria-label="Remove FIR" ${state.routeRows.length <= 1 ? "disabled" : ""}>−</button>
           `;
 
-          // Up / Down fallback buttons
-          row.querySelector('[data-move="up"]').addEventListener("click", () => {
-            if (idx > 0) {
-              const moved = state.firList.splice(idx, 1)[0];
-              state.firList.splice(idx - 1, 0, moved);
-              renderFirList();
-              renderBriefing();
-              persistState();
-            }
+          // Reorder buttons
+          el.querySelector('[data-mv="up"]').addEventListener("click", () => moveRow(idx, idx - 1));
+          el.querySelector('[data-mv="dn"]').addEventListener("click", () => moveRow(idx, idx + 1));
+
+          // Drag handle (also sets active leg on quick tap)
+          const handle = el.querySelector('[data-drag="1"]');
+          handle.addEventListener("pointerdown", e => startDrag(e, idx, el));
+
+          // Searchable combobox
+          const inp = el.querySelector(".combo-input");
+          const caret = el.querySelector(".combo-caret");
+          inp.addEventListener("focus", () => { inp.select(); openPortal(inp, row, ""); });
+          inp.addEventListener("input", () => {
+            const q = inp.value;
+            if (!portal || portal.input !== inp) openPortal(inp, row, q);
+            else { portal.q = q; portal.list = filterFirs(q); portal.hi = 0; renderPortalList(); }
           });
-          row.querySelector('[data-move="down"]').addEventListener("click", () => {
-            if (idx < state.firList.length - 1) {
-              const moved = state.firList.splice(idx, 1)[0];
-              state.firList.splice(idx + 1, 0, moved);
-              renderFirList();
-              renderBriefing();
-              persistState();
-            }
-          });
-
-          // Pointer Events Drag-and-Drop Reordering
-          const handle = row.querySelector('[data-drag="true"]');
-          handle.addEventListener("pointerdown", (e) => startPointerDrag(e, idx, row));
-
-          // Searchable Combobox
-          const comboInput = row.querySelector(".fir-combo-input");
-          const comboToggle = row.querySelector(".fir-combo-toggle");
-
-          comboInput.addEventListener("focus", () => {
-            comboInput.select();
-            openPortal(comboInput, item, "");
-          });
-
-          comboInput.addEventListener("input", () => {
-            const q = comboInput.value;
-            if (!activePortal || activePortal.inputEl !== comboInput) {
-              openPortal(comboInput, item, q);
-            } else {
-              activePortal.query = q;
-              activePortal.filtered = filterFirs(q);
-              activePortal.highlightIdx = 0;
-              renderPortalItems();
-            }
-          });
-
-          comboInput.addEventListener("keydown", (e) => {
-            if (!activePortal || activePortal.inputEl !== comboInput) return;
+          inp.addEventListener("keydown", e => {
+            if (!portal || portal.input !== inp) return;
             if (e.key === "ArrowDown") {
               e.preventDefault();
-              if (activePortal.filtered.length > 0) {
-                activePortal.highlightIdx = (activePortal.highlightIdx + 1) % activePortal.filtered.length;
-                renderPortalItems();
-              }
+              if (portal.list.length) { portal.hi = (portal.hi + 1) % portal.list.length; renderPortalList(); }
             } else if (e.key === "ArrowUp") {
               e.preventDefault();
-              if (activePortal.filtered.length > 0) {
-                activePortal.highlightIdx = (activePortal.highlightIdx - 1 + activePortal.filtered.length) % activePortal.filtered.length;
-                renderPortalItems();
-              }
+              if (portal.list.length) { portal.hi = (portal.hi - 1 + portal.list.length) % portal.list.length; renderPortalList(); }
             } else if (e.key === "Enter") {
               e.preventDefault();
-              const pick = activePortal.filtered[activePortal.highlightIdx];
-              if (pick) selectPortalFir(pick.code);
+              if (portal.list[portal.hi]) pickPortalFir(portal.list[portal.hi].code);
             } else if (e.key === "Escape") {
-              e.preventDefault();
-              closePortal(true);
-              comboInput.blur();
+              e.preventDefault(); closePortal(true); inp.blur();
             }
           });
-
-          comboInput.addEventListener("blur", () => {
-            setTimeout(() => {
-              if (activePortal && activePortal.inputEl === comboInput) {
-                closePortal(true);
-              }
-            }, 140);
+          inp.addEventListener("blur", () => {
+            setTimeout(() => { if (portal && portal.input === inp) closePortal(true); }, 140);
           });
-
-          comboToggle.addEventListener("pointerdown", (e) => {
+          caret.addEventListener("pointerdown", e => {
             e.preventDefault();
-            if (activePortal && activePortal.inputEl === comboInput) {
-              closePortal(true);
-              comboInput.blur();
-            } else {
-              comboInput.focus();
-            }
+            if (portal && portal.input === inp) { closePortal(true); inp.blur(); }
+            else inp.focus();
           });
 
-          // Per-FIR TRK override
-          const trkInput = row.querySelector(".row-trk-input");
-          trkInput.addEventListener("input", () => {
-            const clean = trkInput.value.replace(/[^0-9]/g, "").slice(0, 3);
-            trkInput.value = clean;
-            if (clean !== "") {
-              item.trk = normalizeTrk(clean);
-              item.isCustomTrk = (item.trk !== state.globalTrk);
+          // Per-FIR TRK
+          const trkInp = el.querySelector(".row-trk-input");
+          trkInp.addEventListener("input", () => {
+            const c = trkInp.value.replace(/[^0-9]/g, "").slice(0, 3);
+            trkInp.value = c;
+            if (c !== "") {
+              row.trk = normTrk(c);
+              row.customTrk = (row.trk !== state.avgTrk);
               renderBriefing();
-              persistState();
+              saveState();
             }
           });
-          trkInput.addEventListener("blur", () => {
-            item.trk = normalizeTrk(trkInput.value || state.globalTrk);
-            item.isCustomTrk = (item.trk !== state.globalTrk);
-            renderFirList();
+          trkInp.addEventListener("blur", () => {
+            row.trk = normTrk(trkInp.value || state.avgTrk);
+            row.customTrk = (row.trk !== state.avgTrk);
+            renderFirRows();
             renderBriefing();
-            persistState();
+            saveState();
           });
 
-          const resetBtn = row.querySelector(".btn-reset-trk");
-          if (resetBtn) {
-            resetBtn.addEventListener("click", () => {
-              item.trk = state.globalTrk;
-              item.isCustomTrk = false;
-              renderFirList();
+          const rst = el.querySelector(".btn-trk-reset");
+          if (rst) {
+            rst.addEventListener("click", () => {
+              row.trk = state.avgTrk;
+              row.customTrk = false;
+              renderFirRows();
               renderBriefing();
-              persistState();
+              saveState();
             });
           }
 
           // Remove FIR
-          row.querySelector(".btn-remove-fir").addEventListener("click", () => {
-            if (state.firList.length <= 1) return;
-            state.firList.splice(idx, 1);
-            renderFirList();
+          el.querySelector(".btn-rm").addEventListener("click", () => {
+            if (state.routeRows.length <= 1) return;
+            state.routeRows.splice(idx, 1);
+            if (state.activeFirIndex >= state.routeRows.length) {
+              state.activeFirIndex = state.routeRows.length - 1;
+            }
+            renderFirRows();
+            renderRouteStrip();
             renderBriefing();
-            renderSbbManager();
-            persistState();
+            renderSbbList();
+            saveState();
           });
 
-          elFirList.appendChild(row);
+          elFirList.appendChild(el);
         });
       }
 
-      /* ========================================================================
-         7. POINTER EVENTS DRAG-AND-DROP REORDERING (IPAD TOUCH + MOUSE)
-         ======================================================================== */
-      function startPointerDrag(e, fromIdx, rowEl) {
+      function moveRow(from, to) {
+        if (to < 0 || to >= state.routeRows.length || from === to) return;
+        const [item] = state.routeRows.splice(from, 1);
+        state.routeRows.splice(to, 0, item);
+        if (state.activeFirIndex === from) state.activeFirIndex = to;
+        renderFirRows();
+        renderRouteStrip();
+        renderBriefing();
+        saveState();
+      }
+
+      function startDrag(e, fromIdx, rowEl) {
         e.preventDefault();
         closePortal(true);
-        rowEl.classList.add("dragging");
+        const startY = e.clientY;
+        let moved = false;
         let targetIdx = fromIdx;
 
         function onMove(ev) {
+          if (Math.abs(ev.clientY - startY) > 6) {
+            moved = true;
+            rowEl.classList.add("dragging");
+          }
+          if (!moved) return;
           const rows = Array.from(elFirList.querySelectorAll(".fir-row"));
           rows.forEach(r => r.classList.remove("drag-over"));
           for (let i = 0; i < rows.length; i++) {
@@ -2271,12 +2602,10 @@
           rowEl.classList.remove("dragging");
           elFirList.querySelectorAll(".fir-row").forEach(r => r.classList.remove("drag-over"));
 
-          if (targetIdx !== fromIdx) {
-            const moved = state.firList.splice(fromIdx, 1)[0];
-            state.firList.splice(targetIdx, 0, moved);
-            renderFirList();
-            renderBriefing();
-            persistState();
+          if (!moved) {
+            setActiveLeg(fromIdx, false);
+          } else if (targetIdx !== fromIdx) {
+            moveRow(fromIdx, targetIdx);
           }
         }
 
@@ -2285,154 +2614,222 @@
         window.addEventListener("pointercancel", onUp);
       }
 
-      /* ========================================================================
-         8. TWO-SECTION DYNAMIC BRIEFING RENDERER
-         ======================================================================== */
+      function setActiveLeg(idx, scrollToCard) {
+        state.activeFirIndex = idx;
+        renderFirRows();
+        renderRouteStrip();
+        renderBriefing();
+        saveState();
+        if (scrollToCard) {
+          const targetId = state.activeSectionTab === "wx" ? `wx-card-${idx}` : `rapid-card-${idx}`;
+          const el = document.getElementById(targetId);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+
+      function renderRouteStrip() {
+        elRouteStrip.innerHTML = state.routeRows.map((r, i) => {
+          const f = FIR_MAP.get(r.firCode) || FIR_DB[0];
+          const sev = getFirSeverity(f);
+          const active = i === state.activeFirIndex ? " active" : "";
+          const arrow = i < state.routeRows.length - 1 ? `<span class="route-arrow">→</span>` : "";
+          return `<button type="button" class="route-pill st-${sev}${active}" data-jump="${i}">${i + 1}. ${f.code}${f.om4515 && state.showOmNotes ? " ★" : ""}</button>${arrow}`;
+        }).join("");
+
+        elRouteStrip.querySelectorAll("[data-jump]").forEach(btn => {
+          btn.addEventListener("click", () => setActiveLeg(Number(btn.dataset.jump), true));
+        });
+      }
+
       function renderBriefing() {
         let rapidHtml = "";
         let wxHtml = "";
+        const flNum = state.cruiseFl ? parseInt(state.cruiseFl, 10) : null;
 
-        state.firList.forEach((item, idx) => {
-          const fir = FIR_MAP.get(item.code) || FIR_DB[0];
-          const trk = normalizeTrk(item.trk);
-          const trkStr = padTrk(trk);
-          const east = isEastbound(trk);
-          const seq = idx + 1;
+        state.routeRows.forEach((row, idx) => {
+          const fir = FIR_MAP.get(row.firCode) || FIR_DB[0];
+          const trk = normTrk(row.trk);
+          const trkStr = pad3(trk);
+          const east = isEast(trk);
+          const sev = getFirSeverity(fir);
+          const badge = getFirStatusBadge(fir);
+          const isAct = idx === state.activeFirIndex;
 
-          // --- SECTION 1: RAPID DEPRESSURISATION / RAPID DESCENT ---
-          let leftBoxHtml = "";
-          let rightBoxHtml = "";
+          // --- SECTION 1: RAPID DEPRESSURISATION ---
+          let leftBox = "", rightBox = "";
+          const offLabel = fir.offsetNm === "25/mid" ? "25 NM / Mid-Track" : `${fir.offsetNm} NM`;
 
-          if (fir.turnDir === "RIGHT_ONLY") {
-            const rHdg = formatHdg(addDeg(trk, fir.turnAngle));
-            leftBoxHtml = `
+          if (fir.turnDir === "R") {
+            const rHdg = fmtHdg(addDeg(trk, fir.turnDeg));
+            leftBox = `
               <div class="hdg-box prohibited">
-                <div class="hdg-box-label">Left Turn Heading</div>
-                <div class="hdg-box-val">PROHIBITED — RIGHT ONLY</div>
-                <div class="hdg-box-sub">Do not turn left in China domestic RVSM airspace</div>
-              </div>
-            `;
-            rightBoxHtml = `
-              <div class="hdg-box preferred">
-                <div class="hdg-box-label">Right Turn Heading (+30°)</div>
-                <div class="hdg-box-val">${rHdg}°M</div>
-                <div class="hdg-box-sub">Fly 20 km on ${rHdg}°M → turn left to parallel ${trkStr}°M</div>
-              </div>
-            `;
-          } else {
-            const lHdg = formatHdg(addDeg(trk, -fir.turnAngle));
-            const rHdg = formatHdg(addDeg(trk, fir.turnAngle));
-            const degPrefix = fir.turnAngle === 30 ? "≥30°" : "90°";
-            leftBoxHtml = `
+                <div class="hdg-lbl">Left Turn</div>
+                <div class="hdg-val">DO NOT TURN LEFT — RIGHT ONLY</div>
+                <div class="hdg-sub">Prohibited in ${esc(fir.region)} airspace</div>
+              </div>`;
+            rightBox = `
+              <div class="hdg-box ok-green">
+                <div class="hdg-lbl">Right Turn (+${fir.turnDeg}°)</div>
+                <div class="hdg-val">HDG ${rHdg}°M → ${offLabel}</div>
+                <div class="hdg-sub">Establish ${offLabel} parallel offset right of track</div>
+              </div>`;
+          } else if (fir.turnDir === "MAINTAIN") {
+            leftBox = `
+              <div class="hdg-box preferred" style="grid-column:1 / -1;">
+                <div class="hdg-lbl">State Procedure — Maintain Track</div>
+                <div class="hdg-val">MAINTAIN TRACK — HDG ${fmtHdg(trk)}°M (0° TURN)</div>
+                <div class="hdg-sub">${esc(fir.notes)}</div>
+              </div>`;
+          } else if (fir.turnDeg === "X") {
+            const l45 = fmtHdg(addDeg(trk, -45)), l90 = fmtHdg(addDeg(trk, -90));
+            const r45 = fmtHdg(addDeg(trk, 45)), r90 = fmtHdg(addDeg(trk, 90));
+            leftBox = `
               <div class="hdg-box">
-                <div class="hdg-box-label">Left Turn Heading (−${degPrefix})</div>
-                <div class="hdg-box-val">${fir.turnAngle === 30 ? "≤ " : ""}${lHdg}°M</div>
-                <div class="hdg-box-sub">Establish ${escapeHtml(fir.offsetText)} left of centerline</div>
-              </div>
-            `;
-            rightBoxHtml = `
+                <div class="hdg-lbl">Left Turn Off Track (Angle Pilot Discretion)</div>
+                <div class="hdg-val">L → ${offLabel} OFFSET</div>
+                <div class="hdg-sub">Ref: −45° = <b>${l45}°M</b> · −90° = <b>${l90}°M</b></div>
+              </div>`;
+            rightBox = `
               <div class="hdg-box preferred">
-                <div class="hdg-box-label">Right Turn Heading (+${degPrefix})</div>
-                <div class="hdg-box-val">${fir.turnAngle === 30 ? "≥ " : ""}${rHdg}°M</div>
-                <div class="hdg-box-sub">Preferred if L/R equal (opposite-direction SLOP is to your left)</div>
-              </div>
-            `;
+                <div class="hdg-lbl">Right Turn Off Track (Angle Pilot Discretion)</div>
+                <div class="hdg-val">R → ${offLabel} OFFSET</div>
+                <div class="hdg-sub">Ref: +45° = <b>${r45}°M</b> · +90° = <b>${r90}°M</b></div>
+              </div>`;
+          } else {
+            const lHdg = fmtHdg(addDeg(trk, -fir.turnDeg));
+            const rHdg = fmtHdg(addDeg(trk, fir.turnDeg));
+            const sym = fir.turnDeg === 30 ? "≥30°" : "90°";
+            leftBox = `
+              <div class="hdg-box">
+                <div class="hdg-lbl">Left Turn (−${sym})</div>
+                <div class="hdg-val">HDG ${lHdg}°M → ${offLabel}</div>
+                <div class="hdg-sub">Parallel offset ${offLabel} left of track</div>
+              </div>`;
+            rightBox = `
+              <div class="hdg-box preferred">
+                <div class="hdg-lbl">Right Turn (+${sym})</div>
+                <div class="hdg-val">HDG ${rHdg}°M → ${offLabel}</div>
+                <div class="hdg-sub">Parallel offset ${offLabel} right (preferred if L/R equal)</div>
+              </div>`;
+          }
+
+          // *OM Difference Callout
+          let omHtml = "";
+          if (state.showOmNotes && fir.om4515) {
+            const omL = fmtHdg(addDeg(trk, -45));
+            const omR = fmtHdg(addDeg(trk, 45));
+            omHtml = `
+              <div class="om-callout">
+                <span><strong>★ *OM Difference:</strong> LR 45° / 15 NM</span>
+                <span>L: <strong>${omL}°M</strong> &nbsp;|&nbsp; R: <strong>${omR}°M</strong></span>
+              </div>`;
+          }
+
+          // Vertical Offset Callout (Dynamic with Cruise FL)
+          let vertText = "Maintain <strong>±500 ft</strong> after level off (<strong>±1000 ft</strong> if &gt;FL410) or descend <strong>&lt;FL290</strong> &amp; ±500 ft.";
+          if (flNum && !isNaN(flNum)) {
+            if (flNum > 410) {
+              vertText = `Cruise <strong>FL${flNum} (&gt;FL410)</strong>: Use <strong>±1000 ft</strong> (<strong>FL${flNum - 10} / FL${flNum + 10}</strong>) or descend <strong>&lt;FL290</strong> &amp; ±500 ft.`;
+            } else {
+              vertText = `Cruise <strong>FL${flNum} (≤FL410)</strong>: Use <strong>±500 ft</strong> (<strong>FL${flNum - 5} / FL${flNum + 5}</strong>) or descend <strong>&lt;FL290</strong> &amp; ±500 ft.`;
+            }
           }
 
           rapidHtml += `
-            <article class="brief-card status-${fir.status}">
-              <div class="card-head">
-                <div class="card-id-group">
-                  <span class="card-seq">${seq}</span>
+            <article id="rapid-card-${idx}" class="brief-card st-${sev}${isAct ? " active-leg" : ""}">
+              <div class="card-top">
+                <div class="card-id">
+                  <span class="leg-num">${idx + 1}</span>
                   <span class="card-icao">${fir.code}</span>
-                  <span class="card-name">${escapeHtml(fir.name)}</span>
-                  <span class="card-region">${escapeHtml(fir.region)}</span>
-                  <span class="pill pill-${fir.status}">${fir.statusTitle}</span>
+                  <span class="card-name">${esc(fir.name)}</span>
+                  <span class="badge ${badge.cls}">${badge.text}</span>
+                  ${state.showOmNotes && fir.om4515 ? `<span class="badge b-diff">*OM 45°/15 NM</span>` : ""}
+                  <span class="badge b-ref">Ref: ${esc(fir.jepRef)}</span>
                 </div>
-                <span class="card-trk-badge">TRK ${trkStr}°M</span>
-              </div>
-              <div class="hdg-grid">
-                ${leftBoxHtml}
-                ${rightBoxHtml}
-              </div>
-              <div class="proc-specs">
-                <div class="spec-item">
-                  <div class="spec-label">Turn Angle</div>
-                  <div class="spec-val">${fir.turnDir === "RIGHT_ONLY" ? "30° RIGHT ONLY" : (fir.turnAngle === 30 ? "At least 30° L/R" : "90° L/R")}</div>
-                </div>
-                <div class="spec-item">
-                  <div class="spec-label">Lateral Offset</div>
-                  <div class="spec-val">${escapeHtml(fir.offsetText)}</div>
-                </div>
-                <div class="spec-item">
-                  <div class="spec-label">Vertical Offset</div>
-                  <div class="spec-val">${escapeHtml(fir.verticalText)}</div>
+                <div class="card-right-meta">
+                  <span class="trk-tag">TRK ${trkStr}°M</span>
+                  <button type="button" class="btn-active-leg${isAct ? " on" : ""}" data-set-active="${idx}">${isAct ? "ACTIVE LEG" : "Set Active"}</button>
                 </div>
               </div>
-              <div class="proc-note">${escapeHtml(fir.note)}</div>
-            </article>
-          `;
+              <div class="hdg-grid">${leftBox}${rightBox}</div>
+              ${omHtml}
+              <div class="vert-bar">${vertText}</div>
+              <div class="card-note">${esc(fir.notes)}</div>
+            </article>`;
 
           // --- SECTION 2: WEATHER DEVIATION ---
-          const th = fir.wxThresholdNm.toFixed(1);
-          const leftAction = east ? "DESCEND 300 ft" : "CLIMB 300 ft";
-          const leftCls = east ? "descend" : "climb";
-          const leftDir = east ? "North" : "South";
-          const rightAction = east ? "CLIMB 300 ft" : "DESCEND 300 ft";
-          const rightCls = east ? "climb" : "descend";
-          const rightDir = east ? "South" : "North";
-          const dirBadge = east ? "EASTBOUND (000°–179°M)" : "WESTBOUND (180°–359°M)";
+          const wxTh = fir.wxNm;
+          const isLegacyWx = wxTh >= 10;
+          const lAct = east ? "DESCEND 300 ft" : "CLIMB 300 ft";
+          const rAct = east ? "CLIMB 300 ft" : "DESCEND 300 ft";
+          const lCls = east ? "descend" : "climb";
+          const rCls = east ? "climb" : "descend";
+          const lTarget = flNum ? (east ? `Target: <b>FL${flNum - 3}</b>` : `Target: <b>FL${flNum + 3}</b>`) : (east ? "Turn North (Left)" : "Turn South (Left)");
+          const rTarget = flNum ? (east ? `Target: <b>FL${flNum + 3}</b>` : `Target: <b>FL${flNum - 3}</b>`) : (east ? "Turn South (Right)" : "Turn North (Right)");
 
           wxHtml += `
-            <article class="brief-card status-${fir.wxThresholdNm > 5 ? "legacy" : "icao"}">
-              <div class="card-head">
-                <div class="card-id-group">
-                  <span class="card-seq">${seq}</span>
+            <article id="wx-card-${idx}" class="brief-card st-${isLegacyWx ? "diff" : "icao"}${isAct ? " active-leg" : ""}">
+              <div class="card-top">
+                <div class="card-id">
+                  <span class="leg-num">${idx + 1}</span>
                   <span class="card-icao">${fir.code}</span>
-                  <span class="card-name">${escapeHtml(fir.name)}</span>
-                  <span class="dir-pill ${east ? "east" : "west"}" style="padding:3px 8px;font-size:11px;">${dirBadge}</span>
+                  <span class="card-name">${esc(fir.name)}</span>
+                  <span class="dir-badge ${east ? "east" : "west"}">${east ? "EASTBOUND 000°–179°M" : "WESTBOUND 180°–359°M"}</span>
+                  <span class="badge ${isLegacyWx ? "b-diff" : "b-icao"}">${isLegacyWx ? "≥ 10 NM LEGACY" : "≥ 5 NM"}</span>
+                  <span class="badge b-ref">Ref: ${esc(fir.jepRef)}</span>
                 </div>
-                <span class="card-trk-badge">TRK ${trkStr}°M · Threshold ${th} NM</span>
-              </div>
-              <div class="wx-tiles">
-                <div class="wx-tile">
-                  <div class="wx-tile-cond">Deviation &lt; ${th} NM</div>
-                  <div class="wx-tile-act">MAINTAIN ASSIGNED FL</div>
-                </div>
-                <div class="wx-tile ${leftCls}">
-                  <div class="wx-tile-cond">LEFT ≥ ${th} NM (${leftDir})</div>
-                  <div class="wx-tile-act">${leftAction}</div>
-                </div>
-                <div class="wx-tile ${rightCls}">
-                  <div class="wx-tile-cond">RIGHT ≥ ${th} NM (${rightDir})</div>
-                  <div class="wx-tile-act">${rightAction}</div>
+                <div class="card-right-meta">
+                  <span class="trk-tag">TRK ${trkStr}°M</span>
                 </div>
               </div>
-              <div class="proc-note">Return to assigned flight level before re-entering within <strong>${th} NM</strong> of route centerline. Inform ATC as soon as possible.</div>
-            </article>
-          `;
+              <div class="wx-grid">
+                <div class="wx-tile ${lCls}">
+                  <div class="wx-tile-top">Deviate LEFT (at ≥ ${wxTh} NM)</div>
+                  <div class="wx-tile-act">${lAct}</div>
+                  <div class="wx-tile-sub">${lTarget}</div>
+                </div>
+                <div class="wx-tile ${rCls}">
+                  <div class="wx-tile-top">Deviate RIGHT (at ≥ ${wxTh} NM)</div>
+                  <div class="wx-tile-act">${rAct}</div>
+                  <div class="wx-tile-sub">${rTarget}</div>
+                </div>
+              </div>
+              <div class="card-note">Remain at assigned FL if &lt; <strong>${wxTh} NM</strong>. Return to assigned FL before re-entering within <strong>${wxTh} NM</strong>. Broadcast 121.5 / 123.45, Lights ON.</div>
+            </article>`;
         });
 
         elRapidCards.innerHTML = rapidHtml;
         elWxCards.innerHTML = wxHtml;
+
+        elRapidCards.querySelectorAll("[data-set-active]").forEach(btn => {
+          btn.addEventListener("click", () => setActiveLeg(Number(btn.dataset.setActive), false));
+        });
       }
 
-      function applyViewMode() {
-        document.querySelectorAll(".seg-tab").forEach(tab => {
-          const active = tab.dataset.view === state.viewMode;
-          tab.classList.toggle("active", active);
-          tab.setAttribute("aria-selected", active ? "true" : "false");
+      function applyTabsAndToggles() {
+        document.querySelectorAll(".seg-tab").forEach(t => {
+          const on = t.dataset.tab === state.activeSectionTab;
+          t.classList.toggle("active", on);
+          t.setAttribute("aria-selected", on ? "true" : "false");
         });
-        elSecRapid.classList.toggle("hidden", state.viewMode === "wx");
-        elSecWx.classList.toggle("hidden", state.viewMode === "rapid");
+        elSecRapid.classList.toggle("hidden", state.activeSectionTab === "wx");
+        elSecWx.classList.toggle("hidden", state.activeSectionTab === "rapid");
+
+        elBtnOm.classList.toggle("on", state.showOmNotes);
+        elBtnOm.setAttribute("aria-pressed", state.showOmNotes ? "true" : "false");
+
+        elBtnVa.classList.toggle("on", state.showVisualAids);
+        elBtnVa.setAttribute("aria-pressed", state.showVisualAids ? "true" : "false");
+        elVaRapid.classList.toggle("hidden", !state.showVisualAids);
+        elVaWx.classList.toggle("hidden", !state.showVisualAids);
       }
 
       /* ========================================================================
-         9. .SBB SAVE / LOAD & OFFLINE HTML EXPORT
+         7. .SBB & STANDALONE OFFLINE HTML EXPORT
          ======================================================================== */
-      function downloadBlob(content, filename, mimeType) {
+      function downloadText(content, filename, mime) {
         try {
-          const blob = new Blob([content], { type: mimeType });
+          const blob = new Blob([content], { type: mime });
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
@@ -2440,245 +2837,270 @@
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          setTimeout(() => {
-            try { URL.revokeObjectURL(url); } catch (e) {}
-          }, 1200);
+          setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 1200);
           return true;
-        } catch (err) {
-          showToast("Download blocked in this sandbox environment");
+        } catch (e) {
+          showToast("Download unavailable in this preview frame");
           return false;
         }
       }
 
-      function downloadSbb(payload) {
-        downloadBlob(JSON.stringify(payload, null, 2), payload.filename, "application/json");
-      }
-
-      function applySbbPayload(payload) {
+      function applySbb(payload) {
         state.depIata = String(payload.depIata || "").toUpperCase().slice(0, 3);
         state.arrIata = String(payload.arrIata || "").toUpperCase().slice(0, 3);
-        state.globalTrk = normalizeTrk(payload.masterTrack ?? 0);
-        state.firList = (Array.isArray(payload.firs) ? payload.firs : []).map(f => ({
+        state.avgTrk = normTrk(payload.avgTrk ?? payload.masterTrack ?? 315);
+        state.cruiseFl = String(payload.cruiseFl || "").replace(/[^0-9]/g, "").slice(0, 3);
+        const rows = Array.isArray(payload.routeRows) ? payload.routeRows : (Array.isArray(payload.firs) ? payload.firs : []);
+        state.routeRows = rows.map(r => ({
           id: makeId(),
-          code: FIR_MAP.has(f.code) ? f.code : "WSJC",
-          trk: normalizeTrk(f.track ?? state.globalTrk),
-          isCustomTrk: Boolean(f.isCustomTrack)
+          firCode: FIR_MAP.has(r.firCode || r.code) ? (r.firCode || r.code) : "WSJC",
+          trk: normTrk(r.trk ?? r.track ?? state.avgTrk),
+          customTrk: Boolean(r.customTrk ?? r.isCustomTrack)
         }));
-        if (state.firList.length === 0) {
-          state.firList.push({ id: makeId(), code: "WSJC", trk: state.globalTrk, isCustomTrk: false });
+        if (!state.routeRows.length) {
+          state.routeRows.push({ id: makeId(), firCode: "WSJC", trk: state.avgTrk, customTrk: false });
         }
+        state.activeFirIndex = 0;
         renderAll();
       }
 
+      function exportOfflineHtml() {
+        closePortal(true);
+        const clone = document.documentElement.cloneNode(true);
+        clone.querySelectorAll(".fir-portal").forEach(n => n.remove());
+        const seedEl = clone.querySelector("#offline-seed");
+        if (seedEl) {
+          seedEl.textContent = JSON.stringify({ state, savedRoutes });
+        }
+        const html = "<!DOCTYPE html>\n" + clone.outerHTML;
+        if (downloadText(html, "Inflight_Contingency_Briefing_Offline.html", "text/html;charset=utf-8")) {
+          showToast("Offline App (.html) saved with current state");
+        }
+      }
+
       /* ========================================================================
-         10. INITIALIZATION ON DOMCONTENTLOADED
+         8. INITIALIZATION & BFCACHE / IPAD LIFECYCLE HOOKS
          ======================================================================== */
       function init() {
-        elGlobalTrk = document.getElementById("globalTrkInput");
-        elGlobalDirPill = document.getElementById("globalDirPill");
+        elAvgTrk = document.getElementById("avgTrkInput");
+        elCruiseFl = document.getElementById("cruiseFlInput");
+        elGlobalDir = document.getElementById("globalDirBadge");
         elDepIata = document.getElementById("depIataInput");
         elArrIata = document.getElementById("arrIataInput");
         elBtnSaveSbb = document.getElementById("btnSaveSbb");
-        elBtnLoadSbb = document.getElementById("btnLoadSbb");
-        elSbbFileInput = document.getElementById("sbbFileInput");
-        elSbbSavedList = document.getElementById("sbbSavedList");
+        elSbbList = document.getElementById("sbbList");
         elFirList = document.getElementById("firListContainer");
+        elRouteStrip = document.getElementById("routeStrip");
         elRapidCards = document.getElementById("rapidCards");
         elWxCards = document.getElementById("wxCards");
         elSecRapid = document.getElementById("secRapid");
         elSecWx = document.getElementById("secWx");
-        elNetPill = document.getElementById("netStatusPill");
-        elNetText = document.getElementById("netStatusText");
-        elBtnLock = document.getElementById("btnSessionLock");
-        elLockIcon = document.getElementById("lockIcon");
-        elLockLabel = document.getElementById("lockLabel");
+        elVaRapid = document.getElementById("vaRapid");
+        elVaWx = document.getElementById("vaWx");
+        elBtnOm = document.getElementById("btnToggleOm");
+        elBtnVa = document.getElementById("btnToggleVa");
+        elNightToggle = document.getElementById("nightModeToggle");
 
-        // Online / Offline indicator
-        function updateOnlineStatus() {
+        // Network status pill
+        const netPill = document.getElementById("netStatusPill");
+        const netText = document.getElementById("netStatusText");
+        function syncNet() {
           const online = navigator.onLine !== false;
-          elNetPill.classList.toggle("offline", !online);
-          elNetText.textContent = online ? "ONLINE" : "OFFLINE (CACHED)";
+          netPill.classList.toggle("offline", !online);
+          netText.textContent = online ? "ONLINE" : "OFFLINE READY";
         }
-        updateOnlineStatus();
-        window.addEventListener("online", () => {
-          updateOnlineStatus();
-          showToast("Connection restored — briefing state preserved");
-        });
-        window.addEventListener("offline", () => {
-          updateOnlineStatus();
-          showToast("Offline mode active — full functionality preserved");
-        });
+        syncNet();
+        window.addEventListener("online", syncNet);
+        window.addEventListener("offline", syncNet);
 
-        // Session Lock (blocks accidental refresh)
-        elBtnLock.addEventListener("click", () => {
-          state.sessionLocked = !state.sessionLocked;
-          renderLockUI();
-          persistState();
-          showToast(state.sessionLocked ? "Session Lock ON — refresh protection active" : "Session Lock OFF");
+        // Day / Night Mode toggle
+        elNightToggle.addEventListener("change", () => {
+          state.nightMode = elNightToggle.checked;
+          document.body.classList.toggle("night-mode", state.nightMode);
+          saveState();
         });
 
-        try {
-          window.addEventListener("beforeunload", (e) => {
-            if (!state.sessionLocked) return;
-            e.preventDefault();
-            e.returnValue = "";
-          });
-        } catch (err) {}
+        // Save Offline App (.html) & Offline Tip Modal
+        document.getElementById("btnSaveOffline").addEventListener("click", exportOfflineHtml);
+        const modal = document.getElementById("offlineModal");
+        document.getElementById("btnOfflineTip").addEventListener("click", () => modal.classList.remove("hidden"));
+        document.getElementById("btnCloseModal").addEventListener("click", () => modal.classList.add("hidden"));
+        modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("hidden"); });
 
-        window.addEventListener("keydown", (e) => {
-          if (!state.sessionLocked) return;
-          if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r")) {
-            e.preventDefault();
-            showToast("Refresh blocked by Session Lock");
-          }
-        });
-
-        // Save Offline (.html)
-        document.getElementById("btnSaveOffline").addEventListener("click", () => {
-          closePortal(true);
-          const docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-          if (downloadBlob(docHtml, "EFB_Contingency_Briefing_Offline.html", "text/html;charset=utf-8")) {
-            showToast("Standalone offline HTML saved");
-          }
-        });
-
-        // Global Average TRK input
-        elGlobalTrk.addEventListener("input", () => {
-          const clean = elGlobalTrk.value.replace(/[^0-9]/g, "").slice(0, 3);
-          elGlobalTrk.value = clean;
-          if (clean !== "") {
-            state.globalTrk = normalizeTrk(clean);
-            state.firList.forEach(item => {
-              if (!item.isCustomTrk) item.trk = state.globalTrk;
-            });
-            renderGlobalTrk();
-            renderFirList();
+        // Average TRK
+        elAvgTrk.addEventListener("input", () => {
+          const c = elAvgTrk.value.replace(/[^0-9]/g, "").slice(0, 3);
+          elAvgTrk.value = c;
+          if (c !== "") {
+            state.avgTrk = normTrk(c);
+            state.routeRows.forEach(r => { if (!r.customTrk) r.trk = state.avgTrk; });
+            renderParams();
+            renderFirRows();
             renderBriefing();
-            persistState();
+            saveState();
           }
         });
-        elGlobalTrk.addEventListener("blur", () => {
-          state.globalTrk = normalizeTrk(elGlobalTrk.value);
-          state.firList.forEach(item => {
-            if (!item.isCustomTrk) item.trk = state.globalTrk;
-          });
-          renderGlobalTrk();
-          renderFirList();
+        elAvgTrk.addEventListener("blur", () => {
+          state.avgTrk = normTrk(elAvgTrk.value);
+          state.routeRows.forEach(r => { if (!r.customTrk) r.trk = state.avgTrk; });
+          renderParams();
+          renderFirRows();
           renderBriefing();
-          persistState();
+          saveState();
+        });
+
+        // Cruise FL & Chips
+        elCruiseFl.addEventListener("input", () => {
+          const c = elCruiseFl.value.replace(/[^0-9]/g, "").slice(0, 3);
+          elCruiseFl.value = c;
+          state.cruiseFl = c;
+          renderParams();
+          renderBriefing();
+          saveState();
+        });
+        document.querySelectorAll(".fl-chip").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.cruiseFl = (state.cruiseFl === btn.dataset.fl) ? "" : btn.dataset.fl;
+            renderParams();
+            renderBriefing();
+            saveState();
+          });
+        });
+
+        // Reverse Route (⇄)
+        document.getElementById("btnReverseRoute").addEventListener("click", () => {
+          const tmp = state.depIata;
+          state.depIata = state.arrIata;
+          state.arrIata = tmp;
+          state.avgTrk = addDeg(state.avgTrk, 180);
+          state.routeRows.reverse();
+          state.routeRows.forEach(r => { r.trk = addDeg(r.trk, 180); });
+          state.activeFirIndex = 0;
+          renderAll();
+          showToast(`Route reversed — Reciprocal TRK ${pad3(state.avgTrk)}°M`);
         });
 
         // IATA inputs & .sbb Save/Load
-        function onIataChange(el, key) {
-          const clean = el.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
-          el.value = clean;
-          state[key] = clean;
-          renderSbbManager();
-          persistState();
+        function onIata(el, key) {
+          const c = el.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+          el.value = c;
+          state[key] = c;
+          renderSbbList();
+          saveState();
         }
-        elDepIata.addEventListener("input", () => onIataChange(elDepIata, "depIata"));
-        elArrIata.addEventListener("input", () => onIataChange(elArrIata, "arrIata"));
+        elDepIata.addEventListener("input", () => onIata(elDepIata, "depIata"));
+        elArrIata.addEventListener("input", () => onIata(elArrIata, "arrIata"));
 
         elBtnSaveSbb.addEventListener("click", () => {
-          if (!isValidIata(state.depIata) || !isValidIata(state.arrIata)) {
-            showToast("Enter valid 3-letter DEP & ARR IATA codes");
-            return;
-          }
+          if (!validIata(state.depIata) || !validIata(state.arrIata)) return;
           const filename = `${state.depIata}-${state.arrIata}.sbb`;
           const payload = {
             format: "SBB_ROUTE",
-            version: 1,
+            version: 2,
             depIata: state.depIata,
             arrIata: state.arrIata,
             filename,
             savedAt: new Date().toISOString(),
-            masterTrack: state.globalTrk,
-            firs: state.firList.map(f => ({
-              code: f.code,
-              track: f.trk,
-              isCustomTrack: f.isCustomTrk
+            avgTrk: state.avgTrk,
+            cruiseFl: state.cruiseFl,
+            routeRows: state.routeRows.map(r => ({
+              firCode: r.firCode,
+              trk: r.trk,
+              customTrk: r.customTrk
             }))
           };
-          const idx = savedRoutes.findIndex(r => r.filename === filename);
-          if (idx >= 0) savedRoutes[idx] = payload;
+          const i = savedRoutes.findIndex(r => r.filename === filename);
+          if (i >= 0) savedRoutes[i] = payload;
           else savedRoutes.unshift(payload);
-          persistSavedRoutes();
-          renderSbbManager();
-          downloadSbb(payload);
+          saveSbbStore();
+          renderSbbList();
+          downloadText(JSON.stringify(payload, null, 2), filename, "application/json");
           showToast(`Saved ${filename}`);
         });
 
-        elBtnLoadSbb.addEventListener("click", () => {
-          elSbbFileInput.value = "";
-          elSbbFileInput.click();
+        const fileInp = document.getElementById("sbbFileInput");
+        document.getElementById("btnLoadSbb").addEventListener("click", () => {
+          fileInp.value = "";
+          fileInp.click();
         });
-
-        elSbbFileInput.addEventListener("change", (e) => {
+        fileInp.addEventListener("change", e => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
-          try {
-            const reader = new FileReader();
-            reader.onload = () => {
-              try {
-                const parsed = JSON.parse(String(reader.result || ""));
-                if (!parsed || parsed.format !== "SBB_ROUTE" || !Array.isArray(parsed.firs)) {
-                  throw new Error("Invalid .sbb format");
-                }
-                if (!parsed.filename) parsed.filename = file.name;
-                const idx = savedRoutes.findIndex(r => r.filename === parsed.filename);
-                if (idx >= 0) savedRoutes[idx] = parsed;
-                else savedRoutes.unshift(parsed);
-                persistSavedRoutes();
-                applySbbPayload(parsed);
-                showToast(`Loaded ${parsed.filename}`);
-              } catch (err) {
-                showToast("Invalid .sbb route file");
-              }
-            };
-            reader.readAsText(file);
-          } catch (err) {
-            showToast("Unable to read file in this browser");
-          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const p = JSON.parse(String(reader.result || ""));
+              if (!p || p.format !== "SBB_ROUTE") throw new Error();
+              if (!p.filename) p.filename = file.name;
+              const i = savedRoutes.findIndex(r => r.filename === p.filename);
+              if (i >= 0) savedRoutes[i] = p;
+              else savedRoutes.unshift(p);
+              saveSbbStore();
+              applySbb(p);
+              showToast(`Loaded ${p.filename}`);
+            } catch (err) {
+              showToast("Invalid .sbb file");
+            }
+          };
+          reader.readAsText(file);
         });
 
-        // Add Next FIR & Reset Route
+        // Add Next FIR (immediately focuses & opens combobox)
         document.getElementById("btnAddFir").addEventListener("click", () => {
-          state.firList.push({
+          state.routeRows.push({
             id: makeId(),
-            code: "WSJC",
-            trk: state.globalTrk,
-            isCustomTrk: false
+            firCode: "WSJC",
+            trk: state.avgTrk,
+            customTrk: false
           });
-          renderFirList();
+          renderFirRows();
+          renderRouteStrip();
           renderBriefing();
-          renderSbbManager();
-          persistState();
+          renderSbbList();
+          saveState();
+          const inputs = elFirList.querySelectorAll(".combo-input");
+          if (inputs.length) inputs[inputs.length - 1].focus();
         });
 
-        document.getElementById("btnClearRoute").addEventListener("click", () => {
-          const fresh = createInitialState();
-          state.globalTrk = fresh.globalTrk;
-          state.depIata = "";
-          state.arrIata = "";
-          state.firList = fresh.firList;
-          renderAll();
-          showToast("Route reset to starter sequence");
-        });
-
-        // View Mode Segmented Tabs
+        // Section Tabs & Toggles
         document.querySelectorAll(".seg-tab").forEach(tab => {
           tab.addEventListener("click", () => {
-            state.viewMode = tab.dataset.view;
-            applyViewMode();
-            persistState();
+            state.activeSectionTab = tab.dataset.tab;
+            applyTabsAndToggles();
+            saveState();
           });
         });
 
-        // Keep floating combobox portal clean on resize / orientationchange / scroll
-        window.addEventListener("resize", () => closePortal(true));
+        elBtnOm.addEventListener("click", () => {
+          state.showOmNotes = !state.showOmNotes;
+          applyTabsAndToggles();
+          renderRouteStrip();
+          renderBriefing();
+          saveState();
+        });
+
+        elBtnVa.addEventListener("click", () => {
+          state.showVisualAids = !state.showVisualAids;
+          applyTabsAndToggles();
+          saveState();
+        });
+
+        // iOS / iPad Lifecycle Persistence (bfcache-safe: NO beforeunload!)
+        window.addEventListener("pagehide", saveState);
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "hidden") saveState();
+        });
+        window.addEventListener("pageshow", () => {
+          state = hydrateState();
+          savedRoutes = hydrateSbb();
+          renderAll();
+        });
+
+        // Close floating dropdown cleanly on rotate/resize
         window.addEventListener("orientationchange", () => closePortal(true));
+        window.addEventListener("resize", () => closePortal(true));
         window.addEventListener("scroll", () => {
-          if (activePortal) positionPortal(activePortal.el, activePortal.inputEl);
+          if (portal) positionPortal(portal.el, portal.input);
         }, true);
 
         renderAll();
